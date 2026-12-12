@@ -1,47 +1,8 @@
-# vanity
+# Vanity · Open Eye
 
-Personal site for phaedrus.io: an oversized cobalt portrait, one short line,
-three links, and an accessible quote chyron. Static HTML, CSS, and JavaScript;
-no frontend framework. A pinned Wrangler CLI owns publication. Shared colors and controls come from
-[`@misty-step/aesthetic`](https://github.com/misty-step/aesthetic), pinned to a
-release tag; the approved poster layout and type scale are site-specific.
+Static personal homepage for phaedrus.io. The approved full-viewport poster embeds the portrait, local fonts and licenses. The portrait cycles three inks and advances the shuffled quotation. The central eye blinks occasionally. The background uses low-resolution WebGL with a static fallback. Reduced motion disables animation. Hidden tabs restart the 20-second reading interval on return.
 
-## Development
-
-```bash
-# Static preview
-npm ci --ignore-scripts --no-audit --no-fund  # pinned deployment tooling
-python3 -m http.server 4173        # or: open index.html
-
-# Repo-owned CI gate (runs node --test)
-./scripts/check.sh
-```
-
-## Conventions
-
-- `index.html` owns the composition and light/dark toggle. The poster remains
-  white on cobalt; the reading and quote bands follow the selected theme.
-- `assets/portrait-dots.svg` is the original line-art portrait with a static
-  Dots-style screen explored in [ASCII Magic](https://www.ascii-magic.com/app).
-  There is no canvas renderer or animated image.
-- `assets/og-image.png` is the 1200 by 630 social card from the poster.
-- `quote-chyron.js` displays complete entries from the generated `quotes.js`
-  pool, starting with Taleb's “Avoid boredom.” No Daybook research notes are
-  included in the deployed site.
-- Autoplay waits 20 seconds, then walks the generated pool in order. A hidden
-  tab pauses and restarts a full reading interval. There are no Pause or Next
-  controls; reduced motion does not freeze the pool.
-- The `.quote-copy` reserve is 16rem, or 23rem below 375px. It covers all
-  429 existing entries, including verse and attribution, at 320px and wider.
-  After changing the generated pool, measure rendered height with loaded fonts;
-  character count alone does not prove that the reserve fits.
-- The page does not send browser-error telemetry. Production gate/deploy errors
-  retain the existing narrow Sentry path described below.
-- Keep the surface to the portrait, approved personal line, three exits, and
-  quotations. Allow natural vertical scrolling; avoid horizontal overflow.
-- To upgrade the design system, bump the pinned tag in the jsdelivr
-  `<link>`.
-- `bio.md` and `explore/` are local draft material unless explicitly promoted.
+Run `./scripts/check.sh` and preview with `python3 -m http.server 4173`. The GitHub publication workflow was retired. Use the tested trunk revision with the repo publisher in `scripts/deploy.mjs`. Keep the approved public quotes separate from private drafts.
 
 ## Releases
 

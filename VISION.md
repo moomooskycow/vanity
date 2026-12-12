@@ -22,24 +22,23 @@ Natural scrolling is preferable to shrinking or clipping the content.
 
 ## What Must Stay True
 
-- `index.html` owns the deployed composition and theme control;
+- `index.html` owns the deployed composition and ink palettes;
   `quote-chyron.js` owns quote interaction and autoplay. `quotes.js` is
   generated from the Daybook quote pool; regenerating it does not authorize
   reading or publishing unrelated private Daybook material.
 - The static page has no browser-error transport; production delivery errors use
   the existing narrow agent-only alert path without changing the page.
 - Reserve enough quote space, including verse and attribution, to avoid layout
-  shift. Quotes cycle on a reading interval while the page is visible. Instant
-  replacement is not a typewriter or scrolling marquee; hidden tabs pause and
+  shift. Quotes cycle on a reading interval while the page is visible. Use a short reveal with a shuffled deck resulting in no immediate repeats; hidden tabs pause and
   restart a full interval.
-- The design system is `@misty-step/aesthetic`, imported from the pinned CDN
+- The shared design system for supporting pages is `@misty-step/aesthetic`, imported from the pinned CDN
   release tag. Change the package and tag, then bump the pin.
 - Delivery QA uses HTTP when root-relative assets or API routes matter;
   `file://` is layout-only.
 
 ## What vanity Refuses
 
-- Horizontal overflow, clipped essential content, and decorative motion.
+- Horizontal overflow, clipped essential content, and motion that interferes with reading.
 - Theme sprawl or a project grid.
 - Bio, archive, reading list, or explore surfaces unless the operator
   explicitly promotes them into the deployed product.
