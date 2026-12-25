@@ -1,0 +1,2425 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phaedrus · vanity #altitude Studio</title>
+  <meta name="description" content="Empirical codebase audit of phaedrus.io (moomooskycow/vanity) and five playable Umber Gable personal atelier directions." />
+  <style>
+    :root {
+      --bg: #f6f2e7;
+      --surface: #fbf8f0;
+      --surface-alt: #efe9da;
+      --surface-elev: #fffdf8;
+      --ink: #231e1c;
+      --muted: #595248;
+      --subtle: #70675c;
+      --line: rgba(35, 30, 28, 0.14);
+      --line-strong: rgba(35, 30, 28, 0.30);
+      --accent: #b4321d;
+      --accent-soft: rgba(180, 50, 29, 0.09);
+      --cobalt: #1d39db;
+      --cobalt-soft: rgba(29, 57, 219, 0.09);
+      --good: #1f6b43;
+      --good-soft: rgba(31, 107, 67, 0.10);
+      --hold: #8a5010;
+      --hold-soft: rgba(138, 80, 16, 0.11);
+      --cta-bg: #231e1c;
+      --cta-fg: #f6f2e7;
+      --code-bg: #1c1917;
+      --code-fg: #f4eedf;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+      --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --wrap: min(1180px, calc(100% - 32px));
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+      --shadow: 0 12px 34px rgba(35, 30, 28, 0.08);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f1216;
+      --surface: #161b22;
+      --surface-alt: #1e242d;
+      --surface-elev: #222933;
+      --ink: #f4eedf;
+      --muted: #a69f93;
+      --subtle: #8c8579;
+      --line: rgba(244, 238, 223, 0.14);
+      --line-strong: rgba(244, 238, 223, 0.30);
+      --accent: #ff886e;
+      --accent-soft: rgba(255, 136, 110, 0.13);
+      --cobalt: #7da8ff;
+      --cobalt-soft: rgba(125, 168, 255, 0.13);
+      --good: #58c98e;
+      --good-soft: rgba(88, 201, 142, 0.13);
+      --hold: #ebb45d;
+      --hold-soft: rgba(235, 180, 93, 0.13);
+      --cta-bg: #f4eedf;
+      --cta-fg: #0f1216;
+      --code-bg: #0a0d11;
+      --code-fg: #f4eedf;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 15px/1.58 var(--sans);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scroll-behavior: smooth;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: clip;
+      position: relative;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+    }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: inherit; text-underline-offset: 0.2em; }
+    svg { display: block; flex: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 5px; }
+
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+    }
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.035;
+      background-image: radial-gradient(var(--ink) 0.75px, transparent 0.75px);
+      background-size: 5px 5px;
+    }
+
+    .studio-shell { position: relative; z-index: 1; }
+    .wrap { width: var(--wrap); margin-inline: auto; }
+
+    .hdr {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .hdr-inner {
+      width: var(--wrap);
+      margin-inline: auto;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block: 8px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .brand-mark { width: 30px; height: 30px; color: var(--ink); }
+    .brand-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .brand-name {
+      font: 400 22px/1 var(--serif);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-tag {
+      font: 400 11.5px/1 var(--mono);
+      color: var(--muted);
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .hdr-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 500 11.5px/1 var(--mono);
+      color: var(--good);
+      background: var(--good-soft);
+      border: 1px solid color-mix(in srgb, var(--good) 32%, transparent);
+      padding: 7px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      cursor: pointer;
+      font: 500 13px/1 var(--sans);
+      white-space: nowrap;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 120ms var(--ease);
+    }
+    .ctrl-btn:hover { border-color: var(--ink); background: var(--surface-elev); }
+    .ctrl-btn:active { transform: scale(0.98); }
+    .ctrl-btn svg { width: 16px; height: 16px; }
+
+    .hero {
+      padding: clamp(24px, 3.8vw, 44px) 0 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font: 500 11.5px/1.2 var(--mono);
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .eyebrow svg { width: 14px; height: 14px; color: var(--accent); }
+    .hero h1 {
+      margin: 0;
+      font: 400 clamp(32px, 4.6vw, 56px)/1.02 var(--serif);
+      letter-spacing: -0.025em;
+      max-width: 24ch;
+      text-wrap: balance;
+    }
+    .hero h1 em { font-style: italic; color: var(--accent); }
+    .hero-lede {
+      margin: 12px 0 0;
+      max-width: 72ch;
+      color: var(--muted);
+      font-size: clamp(14.5px, 1.25vw, 16.5px);
+      line-height: 1.58;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-val {
+      font: 400 clamp(22px, 2.3vw, 30px)/1.08 var(--serif);
+      letter-spacing: -0.02em;
+    }
+    .kpi-val.is-accent { color: var(--accent); }
+    .kpi-val.is-hold { color: var(--hold); }
+    .kpi-val.is-good { color: var(--good); }
+    .kpi-lbl { margin-top: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.38; }
+    .kpi-code { font-family: var(--mono); font-size: 11.5px; color: var(--ink); }
+
+    .tab-bar-wrap {
+      position: sticky;
+      top: 62px;
+      z-index: 35;
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .tab-scroller {
+      width: var(--wrap);
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-block: 10px;
+    }
+    .tab-scroller::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: 500 13.5px/1 var(--sans);
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+    .tab-btn:hover { color: var(--ink); background: var(--surface-alt); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      border-color: var(--cta-bg);
+    }
+    .tab-idx { font: 500 11px/1 var(--mono); opacity: 0.72; }
+    .tab-btn svg { width: 15px; height: 15px; }
+
+    .studio-main { padding: clamp(22px, 3vw, 38px) 0 64px; }
+    .panel { display: none; animation: panelIn 220ms var(--ease); }
+    .panel.is-active { display: block; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .sec-kicker {
+      font: 500 11.5px/1.2 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .sec-title {
+      margin: 0;
+      font: 400 clamp(24px, 3vw, 36px)/1.08 var(--serif);
+      letter-spacing: -0.02em;
+    }
+    .sec-sub {
+      margin: 6px 0 0;
+      color: var(--muted);
+      max-width: 66ch;
+      font-size: 14.5px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(16px, 2.2vw, 24px);
+    }
+    .card-alt {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(14px, 2vw, 20px);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      font: 500 12.5px/1 var(--sans);
+      transition: all 150ms var(--ease);
+    }
+    .chip:hover { color: var(--ink); border-color: var(--ink); }
+    .chip.is-active {
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      border-color: var(--cta-bg);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font: 500 11px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .badge.crit { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 36%, transparent); }
+    .badge.high { color: var(--hold); background: var(--hold-soft); border-color: color-mix(in srgb, var(--hold) 36%, transparent); }
+    .badge.med { color: var(--cobalt); background: var(--cobalt-soft); border-color: color-mix(in srgb, var(--cobalt) 36%, transparent); }
+    .badge.pass { color: var(--good); background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 36%, transparent); }
+
+    .cite-code {
+      display: inline-block;
+      font: 400 12px/1.3 var(--mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .finding-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .finding-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .finding-axis {
+      font: 500 11.5px/1 var(--mono);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .finding-card h3 {
+      margin: 0;
+      font: 600 15.5px/1.3 var(--sans);
+      letter-spacing: -0.015em;
+    }
+    .finding-card p {
+      margin: 0;
+      font-size: 13.8px;
+      color: var(--muted);
+      line-height: 1.52;
+    }
+    .finding-cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 600px;
+    }
+    table.ledger th, table.ledger td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    table.ledger th {
+      font: 500 11.5px/1.2 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface-alt);
+    }
+    table.ledger tr:last-child td { border-bottom: 0; }
+
+    .ink-lab {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .ink-swatch {
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--line-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ink-swatch .sw-title { font: 600 14px/1.2 var(--sans); }
+    .ink-swatch .sw-quote { font: 400 16px/1.3 var(--serif); font-style: italic; }
+    .ink-swatch .sw-meta { font: 400 11.5px/1.4 var(--mono); opacity: 0.92; }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    .monograph-frame {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(24px, 5vw, 56px) clamp(18px, 4vw, 48px);
+      position: relative;
+      box-shadow: var(--shadow);
+    }
+    .monograph-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 62ch) minmax(0, 260px);
+      gap: clamp(24px, 4vw, 56px);
+      justify-content: center;
+      align-items: start;
+    }
+    .mono-col h2 {
+      margin: 0;
+      font: 400 clamp(34px, 4.5vw, 54px)/1.02 var(--serif);
+      letter-spacing: -0.025em;
+    }
+    .mono-col .mono-sub {
+      margin: 10px 0 0;
+      font: 400 clamp(18px, 2vw, 22px)/1.35 var(--serif);
+      font-style: italic;
+      color: var(--muted);
+    }
+    .mono-rule { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+    .mono-prose p { margin: 0 0 16px; font-size: 16px; line-height: 1.72; color: var(--ink); }
+    .mono-prose em { font-family: var(--serif); font-style: italic; font-size: 1.07em; }
+    .marginalia-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      margin: 0 2px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: 500 11px/1 var(--mono);
+      cursor: pointer;
+      vertical-align: super;
+      transition: all 140ms var(--ease);
+    }
+    .marginalia-trigger[aria-expanded="true"] { background: var(--accent); color: #fffdf8; }
+    .essay-list { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }
+    .essay-item { border-top: 1px solid var(--line); padding-top: 12px; }
+    .essay-btn {
+      width: 100%;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      background: none;
+      border: 0;
+      padding: 8px 0;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .essay-btn:hover .essay-t { color: var(--accent); }
+    .essay-t { font: 400 20px/1.2 var(--serif); transition: color 140ms var(--ease); }
+    .essay-meta { font: 400 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+    .essay-body { display: none; padding: 6px 0 14px; color: var(--muted); font-size: 14.5px; line-height: 1.68; }
+    .essay-item.is-open .essay-body { display: block; }
+
+    .margin-rail { position: sticky; top: 132px; display: flex; flex-direction: column; gap: 14px; }
+    .margin-card {
+      padding: 14px 16px;
+      border-left: 2px solid var(--line-strong);
+      background: var(--surface-alt);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 13px;
+      line-height: 1.52;
+      color: var(--muted);
+      transition: border-color 180ms var(--ease), background-color 180ms var(--ease);
+    }
+    .margin-card.is-highlighted { border-left-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+    .margin-num { font: 600 11px/1 var(--mono); color: var(--accent); margin-bottom: 6px; display: block; }
+
+    .quote-folio {
+      margin-top: 28px;
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+    }
+    .quote-folio blockquote { margin: 0; font: 400 clamp(18px, 2vw, 22px)/1.36 var(--serif); font-style: italic; min-height: 4.2em; }
+    .quote-folio cite { display: block; margin-top: 10px; font: 400 12.5px/1.4 var(--mono); font-style: normal; color: var(--muted); }
+    .quote-controls { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    .bench-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+    .constellation-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .constellation-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+    }
+    .c-edge { stroke: var(--line-strong); stroke-width: 1.1; fill: none; transition: stroke 160ms var(--ease), opacity 160ms var(--ease); }
+    .c-edge.is-lit { stroke: var(--accent); stroke-width: 1.8; }
+    .c-node { cursor: pointer; transition: opacity 160ms var(--ease); }
+    .c-node.is-dim { opacity: 0.22; }
+    .c-node text { font: 500 11px/1 var(--mono); fill: var(--ink); pointer-events: none; }
+
+    .bench-inspector {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 130px;
+    }
+    .bench-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .bench-item {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+    .bench-item:hover, .bench-item.is-selected { border-color: var(--accent); background: var(--surface-elev); }
+    .bench-item .bi-name { font: 600 14px/1.2 var(--sans); }
+    .bench-item .bi-cat { font: 400 11px/1 var(--mono); color: var(--muted); }
+    .bench-item .bi-desc { font-size: 12.8px; color: var(--muted); line-height: 1.42; }
+
+    .notebook-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .search-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      min-width: min(290px, 100%);
+    }
+    .search-box input { border: 0; background: transparent; outline: none; width: 100%; font-size: 13.5px; }
+    .nb-list { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+    .nb-entry { border-bottom: 1px solid var(--line); }
+    .nb-entry:last-child { border-bottom: 0; }
+    .nb-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 96px 104px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 18px;
+      background: transparent;
+      border: 0;
+      text-align: left;
+      cursor: pointer;
+      min-height: 56px;
+      transition: background-color 140ms var(--ease);
+    }
+    .nb-row:hover { background: var(--surface-alt); }
+    .nb-date { font: 400 12px/1 var(--mono); color: var(--muted); }
+    .nb-title { font: 500 15px/1.3 var(--sans); }
+    .nb-drawer { display: none; padding: 0 18px 18px; border-top: 1px dashed var(--line); background: var(--surface-alt); }
+    .nb-entry.is-open .nb-drawer { display: block; }
+    .nb-artifact { margin-top: 14px; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); }
+
+    .studio-card-stage {
+      min-height: 560px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line-strong);
+      padding: clamp(24px, 5vw, 52px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: clamp(20px, 4vw, 48px);
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      transition: background-color 260ms var(--ease), color 260ms var(--ease);
+      box-shadow: var(--shadow);
+    }
+    .studio-card-stage[data-register="paper"] { background: #f6f2e7; color: #231e1c; --sc-muted: #595248; --sc-accent: #b4321d; --sc-line: rgba(35, 30, 28, 0.18); }
+    .studio-card-stage[data-register="cobalt"] { background: #1d39db; color: #fffdf0; --sc-muted: rgba(255, 253, 240, 0.84); --sc-accent: #e0ff42; --sc-line: rgba(255, 253, 240, 0.25); }
+    .studio-card-stage[data-register="obsidian"] { background: #10141c; color: #f4eedf; --sc-muted: #b0a99b; --sc-accent: #ff886e; --sc-line: rgba(244, 238, 223, 0.20); }
+    .sc-name { margin: 0; font: 400 clamp(44px, 6.2vw, 78px)/0.92 var(--serif); letter-spacing: -0.03em; }
+    .sc-line { margin: 18px 0 0; font: 400 clamp(18px, 2.2vw, 26px)/1.28 var(--sans); letter-spacing: -0.025em; max-width: 24ch; }
+    .sc-nav { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 26px; }
+    .sc-nav a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font: 500 15px/1 var(--sans); text-decoration: none; border-bottom: 1px solid transparent; }
+    .sc-nav a:hover { border-bottom-color: currentColor; }
+    .sc-quote { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--sc-line); color: var(--sc-accent); }
+    .sc-quote blockquote { margin: 0; font: 400 clamp(16px, 1.5vw, 20px)/1.36 var(--serif); font-style: italic; }
+    .sc-quote cite { display: block; margin-top: 8px; font: 400 12px/1.3 var(--mono); font-style: normal; color: var(--sc-muted); }
+    .sc-visual { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .eye-emblem-btn {
+      width: min(300px, 100%);
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius);
+      border: 1px solid var(--sc-line);
+      background: color-mix(in srgb, currentColor 5%, transparent);
+      cursor: pointer;
+      padding: 20px;
+      display: grid;
+      place-items: center;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease);
+    }
+    .eye-emblem-btn:hover { transform: translateY(-2px); border-color: var(--sc-accent); }
+    .sc-action-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+    .sc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--sc-line);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font: 500 13.5px/1 var(--sans);
+    }
+    .sc-btn.is-primary { background: var(--sc-accent); color: #151210; border-color: var(--sc-accent); font-weight: 600; }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(10, 12, 16, 0.56);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.is-open { display: flex; }
+    .drawer-sheet {
+      width: min(460px, 100%);
+      height: 100%;
+      background: var(--surface);
+      color: var(--ink);
+      border-left: 1px solid var(--line-strong);
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .dual-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .dual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .dual-grid[data-mode="human"] { grid-template-columns: minmax(0, 1fr); }
+    .dual-grid[data-mode="human"] .pane-agent { display: none; }
+    .dual-grid[data-mode="agent"] { grid-template-columns: minmax(0, 1fr); }
+    .dual-grid[data-mode="agent"] .pane-human { display: none; }
+
+    .code-panel { background: var(--code-bg); color: var(--code-fg); border-radius: var(--radius); border: 1px solid var(--line-strong); overflow: hidden; }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(244, 238, 223, 0.14);
+      font: 500 12px/1 var(--mono);
+      color: #d7cfc0;
+    }
+    .code-pre {
+      margin: 0;
+      padding: 16px;
+      font: 400 12.5px/1.55 var(--mono);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid rgba(244, 238, 223, 0.28);
+      background: rgba(244, 238, 223, 0.08);
+      color: #f4eedf;
+      cursor: pointer;
+      font: 500 12px/1 var(--mono);
+    }
+    .copy-btn:hover { background: rgba(244, 238, 223, 0.18); }
+
+    .citation-sim { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 2.2vw, 24px); }
+    .sim-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .sim-box { border-radius: var(--radius-sm); border: 1px solid var(--line); padding: 16px; background: var(--surface-alt); }
+    .sim-box.is-good { border-color: color-mix(in srgb, var(--good) 45%, transparent); background: var(--good-soft); }
+    .sim-box.is-warn { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+    .sim-cite-list { margin: 10px 0 0; padding-left: 18px; font: 400 12px/1.5 var(--mono); color: var(--muted); }
+
+    .studio-foot { border-top: 1px solid var(--line); padding: 24px 0 42px; color: var(--muted); font-size: 13px; }
+    .foot-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .audit-grid, .split-2, .ink-lab, .bench-layout, .dual-grid, .sim-compare, .studio-card-stage { grid-template-columns: minmax(0, 1fr); }
+      .monograph-grid { grid-template-columns: minmax(0, 1fr); }
+      .margin-rail, .bench-inspector { position: static; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .bench-cards { grid-template-columns: minmax(0, 1fr); }
+      .pill-status, .brand-tag, .ctrl-label { display: none; }
+      .nb-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px 14px; }
+      .nb-date { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <div class="studio-shell">
+    <header class="hdr">
+      <div class="hdr-inner">
+        <a class="brand" href="#top" aria-label="Phaedrus vanity altitude studio">
+          <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M5 16L18 5L31 16V30H5V16Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M9.5 19.5C12.2 15.8 14.9 14.4 18 14.4C21.1 14.4 23.8 15.8 26.5 19.5C23.8 23.2 21.1 24.6 18 24.6C14.9 24.6 12.2 23.2 9.5 19.5Z" stroke="currentColor" stroke-width="1.6" />
+            <circle cx="18" cy="19.5" r="2.8" fill="var(--accent)" />
+          </svg>
+          <span class="brand-title">
+            <span class="brand-name">phaedrus.io</span>
+            <span class="brand-tag">vanity · #altitude studio</span>
+          </span>
+        </a>
+
+        <div class="hdr-actions">
+          <span class="pill-status" aria-label="Isolated lab status">
+            <span class="status-dot" aria-hidden="true"></span>
+            Zero external deps · Live untouched
+          </span>
+          <button class="ctrl-btn" id="motion-toggle" type="button" aria-pressed="true" aria-label="Toggle ambient constellation motion">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="6" cy="17" r="2" />
+              <circle cx="12" cy="7" r="2" />
+              <circle cx="19" cy="14" r="2" />
+              <path d="M7.5 15.2L10.8 8.8M13.6 8.3L17.4 12.6" />
+            </svg>
+            <span class="ctrl-label" id="motion-label">Field On</span>
+          </button>
+          <button class="ctrl-btn" id="theme-toggle" type="button" aria-label="Switch color theme">
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span class="ctrl-label" id="theme-label">Obsidian</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="eyebrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l8 7v11H4V10l8-7z" />
+            <path d="M9 21v-6h6v6" />
+          </svg>
+          Umber Gable Personal Atelier · Audited Commit 334eb27 &amp; Live phaedrus.io
+        </div>
+        <h1>Empirical Audit &amp; Five <em>Living Atelier</em> Directions</h1>
+        <p class="hero-lede">
+          Direct inspection of <span class="cite-code">moomooskycow/vanity</span> and live <span class="cite-code">https://www.phaedrus.io/</span> across 1440px and 390px viewports in Light and Dark schemes, paired with five playable, self-contained Umber Gable studies built strictly inside <span class="cite-code">docs/labs/vanity-altitude-studio.html</span>.
+        </p>
+
+        <div class="kpi-grid" aria-label="Key empirical audit metrics">
+          <div class="kpi">
+            <div class="kpi-val is-accent">0 / 5</div>
+            <div class="kpi-lbl">GEO &amp; AI readiness: <span class="kpi-code">/llms.txt</span> 404, <span class="kpi-code">/sitemap.xml</span> 404, 0 JSON-LD, no canonical redirect.</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val is-hold">3 Exits</div>
+            <div class="kpi-lbl">Only Misty Step, GitHub, and Email (<span class="kpi-code">index.html:221-223</span>). Zero links to Research, Overmind, Blood, or products.</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val">139 KB</div>
+            <div class="kpi-lbl">Uncached single HTML (<span class="kpi-code">max-age=0</span>), 111.7 KB inline fonts, plus 8.4 KB orphaned <span class="kpi-code">portrait-dots.svg</span>.</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val is-good">0 / 1</div>
+            <div class="kpi-lbl">0 console errors on <span class="kpi-code">/</span>; 1 live HTTP 404 (<span class="kpi-code">/favicon.ico</span>) &amp; 3 external CDN calls on <span class="kpi-code">/changelog</span>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tab-bar-wrap">
+      <div class="tab-scroller" role="tablist" aria-label="Studio workspace views" id="studio-tabs">
+        <button class="tab-btn" role="tab" id="tab-audit" aria-selected="true" aria-controls="panel-audit" data-panel="panel-audit" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          <span class="tab-idx">00</span>
+          Empirical Audit
+        </button>
+        <button class="tab-btn" role="tab" id="tab-d1" aria-selected="false" aria-controls="panel-d1" data-panel="panel-d1" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+          <span class="tab-idx">01</span>
+          Archival Monograph
+        </button>
+        <button class="tab-btn" role="tab" id="tab-d2" aria-selected="false" aria-controls="panel-d2" data-panel="panel-d2" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="5" cy="18" r="2.5" />
+            <circle cx="12" cy="6" r="2.5" />
+            <circle cx="19" cy="15" r="2.5" />
+            <path d="M6.8 16L10.6 8.2M13.8 7.8L17.4 13.1M7.5 17.5L16.6 15.6" />
+          </svg>
+          <span class="tab-idx">02</span>
+          Living Atelier Bench
+        </button>
+        <button class="tab-btn" role="tab" id="tab-d3" aria-selected="false" aria-controls="panel-d3" data-panel="panel-d3" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+          <span class="tab-idx">03</span>
+          Field Notebook Index
+        </button>
+        <button class="tab-btn" role="tab" id="tab-d4" aria-selected="false" aria-controls="panel-d4" data-panel="panel-d4" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="15" y1="4" x2="15" y2="20" />
+          </svg>
+          <span class="tab-idx">04</span>
+          Dual-Register Card
+        </button>
+        <button class="tab-btn" role="tab" id="tab-d5" aria-selected="false" aria-controls="panel-d5" data-panel="panel-d5" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+          </svg>
+          <span class="tab-idx">05</span>
+          /llms.txt + Human Dual View
+        </button>
+      </div>
+    </div>
+
+    <main class="studio-main">
+      <div class="wrap">
+
+        <!-- PANEL 00: EMPIRICAL AUDIT -->
+        <section class="panel is-active" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">Part 00 · Codebase + Live Headless Chrome Verification</div>
+              <h2 class="sec-title">Empirical Findings Ledger</h2>
+              <p class="sec-sub">
+                Every finding below was measured directly against <span class="cite-code">moomooskycow/vanity@334eb27</span> (43/43 tests green via <span class="cite-code">./scripts/check.sh</span>) and live <span class="cite-code">https://www.phaedrus.io/</span> + <span class="cite-code">/changelog</span> in headless Chrome across 1440x900 and 390x844 in Light and Dark schemes.
+              </p>
+            </div>
+            <div class="chip-row" id="audit-filters" role="group" aria-label="Filter findings by severity">
+              <button class="chip is-active" data-sev="all" type="button">All (14)</button>
+              <button class="chip" data-sev="crit" type="button">Critical (3)</button>
+              <button class="chip" data-sev="high" type="button">High (5)</button>
+              <button class="chip" data-sev="med" type="button">Medium (4)</button>
+              <button class="chip" data-sev="pass" type="button">Verified Pass (2)</button>
+            </div>
+          </div>
+
+          <div class="audit-grid" id="audit-findings-grid"></div>
+
+          <div class="split-2">
+            <div>
+              <div class="sec-kicker">Headless Chrome Render Matrix</div>
+              <h3 style="margin:0 0 10px; font: 400 22px/1.15 var(--serif);">1440px &amp; 390px · Light &amp; Dark</h3>
+              <div class="table-wrap">
+                <table class="ledger">
+                  <thead>
+                    <tr>
+                      <th>Surface</th>
+                      <th>Viewport</th>
+                      <th>Scheme</th>
+                      <th>Bg / Contrast</th>
+                      <th>Overflow / Errs</th>
+                      <th>Ext Reqs</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>live /</strong></td>
+                      <td>1440x900</td>
+                      <td>Light</td>
+                      <td><span class="cite-code">#1d39db</span> · 7.73:1</td>
+                      <td>0px · 0 errs</td>
+                      <td>0</td>
+                    </tr>
+                    <tr>
+                      <td><strong>live /</strong></td>
+                      <td>1440x900</td>
+                      <td>Dark</td>
+                      <td><span class="cite-code">#1d39db</span> (unchanged)</td>
+                      <td>0px · 0 errs</td>
+                      <td>0</td>
+                    </tr>
+                    <tr>
+                      <td><strong>live /</strong></td>
+                      <td>390x844</td>
+                      <td>Light &amp; Dark</td>
+                      <td><span class="cite-code">#1d39db</span> · 7.73:1</td>
+                      <td>0px · 0 errs</td>
+                      <td>0</td>
+                    </tr>
+                    <tr>
+                      <td><strong>live /changelog</strong></td>
+                      <td>1440x900</td>
+                      <td>Light</td>
+                      <td><span class="cite-code">#fcfcfc</span> · 17.8:1</td>
+                      <td>0px · <span class="badge crit">1 404</span></td>
+                      <td>3 (CDN)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>live /changelog</strong></td>
+                      <td>390x844</td>
+                      <td>Dark</td>
+                      <td><span class="cite-code">#121212</span> · 16.0:1</td>
+                      <td>0px · tap 26.1px</td>
+                      <td>3 (CDN)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <div class="sec-kicker">Published Asset &amp; Payload Inventory</div>
+              <h3 style="margin:0 0 10px; font: 400 22px/1.15 var(--serif);">Cloudflare Worker Public Artifact</h3>
+              <div class="table-wrap">
+                <table class="ledger">
+                  <thead>
+                    <tr>
+                      <th>Path</th>
+                      <th>Size</th>
+                      <th>Cache / Status</th>
+                      <th>Empirical Finding</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><span class="cite-code">index.html</span></td>
+                      <td>139 KB</td>
+                      <td>200 · max-age=0</td>
+                      <td>111.7 KB base64 WOFF2 fonts inline (<span class="cite-code">L50-52</span>); uncached per reload.</td>
+                    </tr>
+                    <tr>
+                      <td><span class="cite-code">quotes.js</span></td>
+                      <td>55 KB</td>
+                      <td>200 · max-age=0</td>
+                      <td>429 Daybook quotes, max 248 chars, 21 multi-line verse entries.</td>
+                    </tr>
+                    <tr>
+                      <td><span class="cite-code">quote-chyron.js</span></td>
+                      <td>12 KB</td>
+                      <td>200 · max-age=0</td>
+                      <td>WebGL Bayer dither + SVG gaze + 20s quote rotation; no <span class="cite-code">aria-live</span>.</td>
+                    </tr>
+                    <tr>
+                      <td><span class="cite-code">assets/portrait-dots.svg</span></td>
+                      <td>8.4 KB</td>
+                      <td>200 · <span class="badge high">Orphaned</span></td>
+                      <td>Deployed &amp; smoke-checked (<span class="cite-code">deploy.mjs:20</span>) but 0 DOM references; SVG is inlined at <span class="cite-code">index.html:226</span>.</td>
+                    </tr>
+                    <tr>
+                      <td><span class="cite-code">assets/og-image.png</span></td>
+                      <td>122 KB</td>
+                      <td>200 · 1200x630</td>
+                      <td>Valid OG dimensions; matches legacy cobalt card, not Umber Gable.</td>
+                    </tr>
+                    <tr>
+                      <td><span class="cite-code">/llms.txt</span> &amp; <span class="cite-code">/sitemap.xml</span></td>
+                      <td>0 B</td>
+                      <td><span class="badge crit">404</span></td>
+                      <td>Absent from <span class="cite-code">publicFiles</span> in <span class="cite-code">scripts/deploy.mjs:16-22</span>.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:20px;">
+            <div class="sec-kicker">Open Eye Ink Modes · Measured WCAG Contrast</div>
+            <h3 style="margin:0 0 6px; font: 400 22px/1.15 var(--serif);">All 3 Live Portrait Inks &amp; The Dead CSS Cascade Override</h3>
+            <p style="margin:0; font-size:13.8px; color:var(--muted);">
+              Clicking <span class="cite-code">button.face</span> (<span class="cite-code">quote-chyron.js:298-301</span>) cycles <span class="cite-code">data-ink</span> across 0, 1, and 2. Note that <span class="cite-code">index.html:69</span> still ships a failing <span class="cite-code">--spot:#d62a1d</span> (<strong>2.98:1 FAIL</strong> on pink), silently rescued 74 lines later at <span class="cite-code">index.html:143</span> (<span class="cite-code">--spot:#80171c</span>, <strong>6.10:1 PASS</strong>).
+            </p>
+            <div class="ink-lab">
+              <div class="ink-swatch" style="background:#1d39db; color:#fffdf0;">
+                <span class="sw-title">Ink 0 · Default Cobalt</span>
+                <span class="sw-quote" style="color:#e0ff42;">"Avoid boredom."</span>
+                <span class="sw-meta">bg #1d39db · fg #fffdf0 (7.73:1 AA/AAA)<br>--spot #e0ff42 (6.97:1 AA)</span>
+              </div>
+              <div class="ink-swatch" style="background:#ffb3c9; color:#242036;">
+                <span class="sw-title">Ink 1 · Rose Print</span>
+                <span class="sw-quote" style="color:#80171c;">"Excellence is not an act but a habit."</span>
+                <span class="sw-meta">bg #ffb3c9 · fg #242036 (9.40:1 AAA)<br>L143 --spot #80171c (6.10:1) · L69 dead #d62a1d (2.98:1 FAIL)</span>
+              </div>
+              <div class="ink-swatch" style="background:#1d2a28; color:#e3ff60;">
+                <span class="sw-title">Ink 2 · Pine Print</span>
+                <span class="sw-quote" style="color:#ff976e;">"When action is the priority, vanity falls away."</span>
+                <span class="sw-meta">bg #1d2a28 · fg #e3ff60 (13.25:1 AAA)<br>--spot #ff976e (7.00:1 AAA)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 01: ARCHIVAL MONOGRAPH -->
+        <section class="panel" id="panel-d1" role="tabpanel" aria-labelledby="tab-d1">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">Direction 01 · Editorial Letter, Expandable Essays &amp; Live Marginalia</div>
+              <h2 class="sec-title">Archival Monograph</h2>
+              <p class="sec-sub">
+                Inspired by Paco Coursey's unboxed editorial typography and Misty Step's Umber Gable warm paper. No portfolio grid or card noise: one calm column, italic serif cadence, clickable marginalia notes, expandable dispatches, and an accessible quote folio.
+              </p>
+            </div>
+          </div>
+
+          <article class="monograph-frame" aria-label="Archival Monograph playable prototype">
+            <div class="monograph-grid">
+              <div class="mono-col">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+                  <span style="font:500 12px/1 var(--mono); color:var(--muted); letter-spacing:0.05em; text-transform:uppercase;">Folio No. 01 · Phaedrus</span>
+                  <span style="font:400 12px/1 var(--mono); color:var(--muted);">Updated December 2026</span>
+                </div>
+
+                <h2>Phaedrus</h2>
+                <p class="mono-sub">Making things. Beautiful, useful, or just fun.</p>
+
+                <hr class="mono-rule" />
+
+                <div class="mono-prose">
+                  <p>
+                    I run <em>Misty Step</em>, an independent one-person software studio building focused tools, daily games, AI advisory systems, and open verification experiments.<button class="marginalia-trigger" type="button" data-note="m1" aria-expanded="true" aria-controls="note-m1" aria-label="Toggle marginalia note 1">1</button>
+                  </p>
+                  <p>
+                    Most of our work happens inside <em>Overmind</em>, where a single conversation turns a studio request into code built and independently verified by agents, and in <em>Misty Step Research</em>, where we publish empirical runs including inconclusive results.<button class="marginalia-trigger" type="button" data-note="m2" aria-expanded="false" aria-controls="note-m2" aria-label="Toggle marginalia note 2">2</button>
+                  </p>
+                  <p>
+                    Recently we have been stress-testing <em>Blood</em> v0.0.23 against Go, Rust, Zig, and TypeScript on real state-machine invariants, growing a 1,044-puzzle KataGo bank for <em>Moku</em>, and refining the <em>Umber Gable</em> design language across Manaburn.<button class="marginalia-trigger" type="button" data-note="m3" aria-expanded="false" aria-controls="note-m3" aria-label="Toggle marginalia note 3">3</button>
+                  </p>
+                </div>
+
+                <div class="essay-list" aria-label="Expandable monograph notes">
+                  <div class="essay-item is-open">
+                    <button class="essay-btn" type="button" aria-expanded="true">
+                      <span class="essay-t">On Pointer Pages &amp; Restraint</span>
+                      <span class="essay-meta">Note 01 · 2 min</span>
+                    </button>
+                    <div class="essay-body">
+                      A personal domain should orient a visitor and then get out of the way. Every extra link earns its place by pointing directly to live work rather than narration: <a href="https://mistystep.io/">Misty Step</a> for products, <a href="https://research.mistystep.io/">Research</a> for evidence, and <a href="https://github.com/misty-step/overmind">Overmind</a> for the build loop.
+                    </div>
+                  </div>
+                  <div class="essay-item">
+                    <button class="essay-btn" type="button" aria-expanded="false">
+                      <span class="essay-t">Empirical Verification Over Hype</span>
+                      <span class="essay-meta">Note 02 · 3 min</span>
+                    </button>
+                    <div class="essay-body">
+                      Before adopting a model or language, run a bounded benchmark and publish the raw JSON. From 720-request System-1 decision model bake-offs to 486 graded Claude effort runs and Blood v0.0.23 Cassandra proofs, the ledger settles arguments faster than opinions.
+                    </div>
+                  </div>
+                  <div class="essay-item">
+                    <button class="essay-btn" type="button" aria-expanded="false">
+                      <span class="essay-t">Quiet Instruments &amp; Playable Craft</span>
+                      <span class="essay-meta">Note 03 · 2 min</span>
+                    </button>
+                    <div class="essay-body">
+                      Software feels best when it behaves like a well-tuned wooden instrument: Scry for atomic recall, Moku for unhurried Go study, Cantrip for local-or-cloud dictation, and phone-first parlor games built for friends at one table.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="quote-folio" aria-label="Curated quote folio">
+                  <div style="font:500 11px/1 var(--mono); text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); margin-bottom:10px;">
+                    From the Daybook Pool · Accessible Live Region
+                  </div>
+                  <blockquote id="d1-quote-region" aria-live="polite">
+                    <span id="d1-quote-text"></span>
+                    <cite id="d1-quote-cite"></cite>
+                  </blockquote>
+                  <div class="quote-controls">
+                    <span style="font:400 12px/1 var(--mono); color:var(--muted);" id="d1-quote-idx">1 / 16</span>
+                    <div class="chip-row">
+                      <button class="chip" id="d1-prev" type="button">Previous</button>
+                      <button class="chip" id="d1-pause" type="button" aria-pressed="false">Pause Auto</button>
+                      <button class="chip" id="d1-next" type="button">Next Quote</button>
+                    </div>
+                  </div>
+                </div>
+
+                <nav aria-label="Monograph exits" style="display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:26px; padding-top:18px; border-top:1px solid var(--line); font-size:14.5px; font-weight:500;">
+                  <a href="https://mistystep.io/">Misty Step</a>
+                  <a href="https://research.mistystep.io/">Research</a>
+                  <a href="https://github.com/misty-step/overmind">Overmind</a>
+                  <a href="https://github.com/moomooskycow">GitHub</a>
+                  <a href="mailto:phaedrus@sent.com">phaedrus@sent.com</a>
+                </nav>
+              </div>
+
+              <aside class="margin-rail" aria-label="Marginalia notes">
+                <div style="font:500 11px/1 var(--mono); text-transform:uppercase; letter-spacing:0.06em; color:var(--muted);">
+                  Marginalia (Click Inline Numbers)
+                </div>
+                <div class="margin-card is-highlighted" id="note-m1">
+                  <span class="margin-num">NOTE 01 · STUDIO</span>
+                  Misty Step ships commercial products (Proviso, PitchRail, Scry), public games (Moku, Chrondle, Frantic, Maelstrom), and open craft libraries (Manaburn, Spellbook, Parlor).
+                </div>
+                <div class="margin-card" id="note-m2">
+                  <span class="margin-num">NOTE 02 · RESEARCH</span>
+                  All controlled experiments live at <span class="cite-code">research.mistystep.io/llms.txt</span> and machine-readable <span class="cite-code">/api/experiments</span> (v0.13.0).
+                </div>
+                <div class="margin-card" id="note-m3">
+                  <span class="margin-num">NOTE 03 · SYSTEMS</span>
+                  Blood v0.0.23 Cassandra formally proved all six Overmind failure modes and surfaced one real unsettled budget leak; Babel verified 6/6 bit-exact parity across 5 languages.
+                </div>
+              </aside>
+            </div>
+          </article>
+        </section>
+
+        <!-- PANEL 02: LIVING ATELIER BENCH -->
+        <section class="panel" id="panel-d2" role="tabpanel" aria-labelledby="tab-d2">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">Direction 02 · Interactive Constellation &amp; Specimen Workbench</div>
+              <h2 class="sec-title">Living Atelier Bench</h2>
+              <p class="sec-sub">
+                A tactile spatial map of Phaedrus's body of work across software systems, frontier AI &amp; language research, playable games, and physical-world craft. Filter registers or click any node in the constellation to inspect its links and provenance.
+              </p>
+            </div>
+            <div class="chip-row" id="bench-filters" role="group" aria-label="Filter atelier constellation">
+              <button class="chip is-active" data-cat="all" type="button">All (14)</button>
+              <button class="chip" data-cat="software" type="button">Software &amp; Systems (6)</button>
+              <button class="chip" data-cat="research" type="button">Frontier Research (3)</button>
+              <button class="chip" data-cat="play" type="button">Play &amp; Games (3)</button>
+              <button class="chip" data-cat="craft" type="button">Physical Craft (2)</button>
+            </div>
+          </div>
+
+          <div class="bench-layout">
+            <div>
+              <div class="constellation-box">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font:500 11.5px/1 var(--mono); color:var(--muted);">
+                  <span>CONSTELLATION GRAPH · CLICK ANY NODE</span>
+                  <span id="bench-count-lbl">14 active nodes</span>
+                </div>
+                <svg class="constellation-svg" id="bench-svg" viewBox="0 0 680 340" role="img" aria-label="Interactive constellation of Phaedrus studio projects, research, games, and craft"></svg>
+              </div>
+              <div class="bench-cards" id="bench-cards"></div>
+            </div>
+
+            <aside class="bench-inspector" aria-label="Selected specimen inspector" id="bench-inspector"></aside>
+          </div>
+        </section>
+
+        <!-- PANEL 03: FIELD NOTEBOOK INDEX -->
+        <section class="panel" id="panel-d3" role="tabpanel" aria-labelledby="tab-d3">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">Direction 03 · Chronological Dispatches, Readings &amp; Embedded Artifacts</div>
+              <h2 class="sec-title">Field Notebook Index</h2>
+              <p class="sec-sub">
+                Protocol-Explorer restraint meets a working naturalist's notebook: a dense chronological ledger where dispatches, reading notes, and live playable micro-artifacts unfold inline without leaving the page.
+              </p>
+            </div>
+          </div>
+
+          <div class="notebook-toolbar">
+            <div class="chip-row" id="nb-filters" role="group" aria-label="Filter notebook entries">
+              <button class="chip is-active" data-kind="all" type="button">All Entries (7)</button>
+              <button class="chip" data-kind="dispatch" type="button">Dispatches (2)</button>
+              <button class="chip" data-kind="reading" type="button">Readings (2)</button>
+              <button class="chip" data-kind="artifact" type="button">Live Artifacts (3)</button>
+            </div>
+            <label class="search-box" aria-label="Search notebook entries">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="nb-search" type="search" placeholder="Filter by title, tag, or system..." />
+            </label>
+          </div>
+
+          <div class="nb-list" id="nb-list"></div>
+        </section>
+
+        <!-- PANEL 04: DUAL-REGISTER STUDIO CARD -->
+        <section class="panel" id="panel-d4" role="tabpanel" aria-labelledby="tab-d4">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">Direction 04 · Single-Screen Signal + On-Demand Dossier Drawer</div>
+              <h2 class="sec-title">Dual-Register Studio Card</h2>
+              <p class="sec-sub">
+                Honors <span class="cite-code">VISION.md</span>'s strict pointer-page discipline at rest, re-grounded in Umber Gable. Move your pointer near the drawn emblem for subtle gaze tracking, click the emblem to switch ink registers (Paper, Cobalt Heritage, Obsidian), or invite the expandable Dossier Drawer.
+              </p>
+            </div>
+            <div class="chip-row" id="d4-reg-chips" role="group" aria-label="Studio card ink register">
+              <button class="chip is-active" data-reg="paper" type="button">Archival Paper</button>
+              <button class="chip" data-reg="cobalt" type="button">Cobalt Heritage</button>
+              <button class="chip" data-reg="obsidian" type="button">Obsidian Night</button>
+            </div>
+          </div>
+
+          <div class="studio-card-stage" id="d4-stage" data-register="paper">
+            <div>
+              <div style="font:500 11.5px/1 var(--mono); letter-spacing:0.06em; text-transform:uppercase; color:var(--sc-muted); margin-bottom:14px;">
+                Personal Signal · phaedrus.io
+              </div>
+              <h2 class="sc-name">Phaedrus</h2>
+              <p class="sc-line">Making things. Beautiful, useful, or just fun.</p>
+
+              <nav class="sc-nav" aria-label="Primary studio card links">
+                <a href="https://mistystep.io/">
+                  Misty Step
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg>
+                </a>
+                <a href="https://research.mistystep.io/">
+                  Research
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg>
+                </a>
+                <a href="https://github.com/moomooskycow">
+                  GitHub
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg>
+                </a>
+                <a href="mailto:phaedrus@sent.com">
+                  Email
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg>
+                </a>
+              </nav>
+
+              <div class="sc-quote">
+                <blockquote id="d4-quote-box" aria-live="polite">
+                  <span id="d4-quote-text">"When action is the priority, vanity falls away."</span>
+                  <cite id="d4-quote-cite">Marcus Aurelius</cite>
+                </blockquote>
+              </div>
+            </div>
+
+            <div class="sc-visual">
+              <button class="eye-emblem-btn" id="d4-emblem" type="button" aria-label="Cycle studio card ink register and show next quotation">
+                <svg id="d4-eye-svg" viewBox="0 0 220 220" width="100%" height="100%" fill="none" aria-hidden="true">
+                  <path d="M24 94L110 22L196 94V192H24V94Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+                  <path d="M40 100L110 40L180 100" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity="0.55" />
+                  <circle cx="110" cy="118" r="56" stroke="currentColor" stroke-width="1" stroke-dasharray="2 5" opacity="0.45" />
+                  <path d="M48 118C68 88 89 76 110 76C131 76 152 88 172 118C152 148 131 160 110 160C89 160 68 148 48 118Z" stroke="currentColor" stroke-width="2.2" />
+                  <g id="d4-pupil-group">
+                    <circle cx="110" cy="118" r="26" stroke="currentColor" stroke-width="1.8" />
+                    <circle cx="110" cy="118" r="13" fill="var(--sc-accent)" />
+                    <circle cx="115" cy="113" r="3.5" fill="currentColor" opacity="0.7" />
+                  </g>
+                  <path d="M24 176h12M184 176h12M110 172v20" stroke="currentColor" stroke-width="1.2" opacity="0.5" />
+                </svg>
+              </button>
+              <div class="sc-action-row">
+                <button class="sc-btn is-primary" id="open-dossier-btn" type="button" aria-haspopup="dialog" aria-controls="dossier-drawer">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <line x1="14" y1="4" x2="14" y2="20" />
+                  </svg>
+                  Open Dossier Drawer
+                </button>
+                <button class="sc-btn" id="d4-next-quote" type="button">Next Quote</button>
+              </div>
+              <div style="font:400 11.5px/1.3 var(--mono); color:var(--sc-muted); text-align:center;">
+                Click emblem to rotate Paper / Cobalt / Obsidian · Press Esc to close drawer
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 05: AGENT-NATIVE /llms.txt + HUMAN DUAL VIEW -->
+        <section class="panel" id="panel-d5" role="tabpanel" aria-labelledby="tab-d5">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">Direction 05 · GEO &amp; Agent-First Dual Surface</div>
+              <h2 class="sec-title">Agent-Native <span style="font-family:var(--mono); font-size:0.78em;">/llms.txt</span> + Human Dual View</h2>
+              <p class="sec-sub">
+                Fixes the 0/5 GEO score without bloating the human surface: visitors read a crisp editorial card while coding agents, search crawlers, and research models receive a first-class <span class="cite-code">/llms.txt</span> markdown dossier and <span class="cite-code">Person</span> JSON-LD graph.
+              </p>
+            </div>
+          </div>
+
+          <div class="dual-toolbar">
+            <div class="chip-row" id="d5-mode-chips" role="group" aria-label="Dual view display mode">
+              <button class="chip is-active" data-mode="split" type="button">Split Human + Agent</button>
+              <button class="chip" data-mode="human" type="button">Human Editorial Only</button>
+              <button class="chip" data-mode="agent" type="button">Structured /llms.txt Only</button>
+            </div>
+            <div class="chip-row">
+              <button class="chip" id="copy-llms-btn" type="button">Copy /llms.txt</button>
+              <button class="chip" id="copy-jsonld-btn" type="button">Copy JSON-LD</button>
+            </div>
+          </div>
+
+          <div class="dual-grid" id="d5-dual-grid" data-mode="split">
+            <div class="card pane-human">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px;">
+                <span class="badge pass">Human Surface · HTML</span>
+                <span style="font:400 11.5px/1 var(--mono); color:var(--muted);">https://phaedrus.io/</span>
+              </div>
+              <h3 style="margin:0; font:400 36px/1.02 var(--serif);">Phaedrus</h3>
+              <p style="margin:8px 0 18px; font:400 17px/1.4 var(--serif); font-style:italic; color:var(--muted);">
+                Making things. Beautiful, useful, or just fun.
+              </p>
+              <p style="margin:0 0 16px; font-size:14.5px; line-height:1.62;">
+                Founder of <strong>Misty Step</strong>, an independent software studio shipping focused tools, multiplayer games, and controlled AI engineering research.
+              </p>
+              <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-bottom:16px;">
+                <div class="card-alt" style="padding:12px 14px;">
+                  <div style="font:500 11px/1 var(--mono); color:var(--accent); text-transform:uppercase;">Studio</div>
+                  <div style="font:600 14px/1.3 var(--sans); margin-top:4px;">Misty Step</div>
+                  <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">Proviso, PitchRail, Scry, Moku, Cantrip, Leyline</div>
+                </div>
+                <div class="card-alt" style="padding:12px 14px;">
+                  <div style="font:500 11px/1 var(--mono); color:var(--accent); text-transform:uppercase;">Systems &amp; Research</div>
+                  <div style="font:600 14px/1.3 var(--sans); margin-top:4px;">Overmind &amp; Journal</div>
+                  <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">research.mistystep.io v0.13.0, Blood v0.0.23 evals</div>
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px 18px; font-size:13.5px; font-weight:500; padding-top:12px; border-top:1px solid var(--line);">
+                <a href="https://mistystep.io/">mistystep.io</a>
+                <a href="https://research.mistystep.io/">research.mistystep.io</a>
+                <a href="https://github.com/misty-step/overmind">overmind</a>
+                <a href="https://github.com/moomooskycow">github</a>
+                <a href="mailto:phaedrus@sent.com">email</a>
+                <a href="https://phaedrus.io/llms.txt">/llms.txt</a>
+              </div>
+            </div>
+
+            <div class="code-panel pane-agent">
+              <div class="code-head">
+                <span>GET https://phaedrus.io/llms.txt · text/markdown; charset=utf-8</span>
+                <button class="copy-btn" id="copy-llms-inline" type="button">Copy MD</button>
+              </div>
+              <pre class="code-pre" id="llms-preview-code"></pre>
+            </div>
+          </div>
+
+          <div class="citation-sim">
+            <div class="sec-head" style="margin-bottom:12px;">
+              <div>
+                <div class="sec-kicker">Interactive Grounding Comparison</div>
+                <h3 style="margin:0; font:400 22px/1.15 var(--serif);">Live AI Citation Preview</h3>
+              </div>
+              <div class="chip-row" id="sim-query-chips" role="group" aria-label="Select simulated agent query">
+                <button class="chip is-active" data-q="who" type="button">Who is Phaedrus?</button>
+                <button class="chip" data-q="research" type="button">AI &amp; Blood Research</button>
+                <button class="chip" data-q="overmind" type="button">Overmind System</button>
+                <button class="chip" data-q="oss" type="button">Craft Libraries</button>
+              </div>
+            </div>
+            <div style="font:500 13px/1.4 var(--mono); color:var(--muted); margin-bottom:10px;" id="sim-prompt-echo"></div>
+            <div class="sim-compare">
+              <div class="sim-box is-warn">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                  <strong style="font-size:13.5px;">Current phaedrus.io (Live Today)</strong>
+                  <span class="badge crit">404 /llms.txt</span>
+                </div>
+                <p id="sim-before-text" style="margin:0; font-size:13.5px; line-height:1.55;"></p>
+                <ul class="sim-cite-list" id="sim-before-cites"></ul>
+              </div>
+              <div class="sim-box is-good">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                  <strong style="font-size:13.5px;">Proposed Dual-View phaedrus.io</strong>
+                  <span class="badge pass">Grounded · 200 /llms.txt</span>
+                </div>
+                <p id="sim-after-text" style="margin:0; font-size:13.5px; line-height:1.55;"></p>
+                <ul class="sim-cite-list" id="sim-after-cites"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <footer class="studio-foot">
+      <div class="wrap foot-inner">
+        <span>Phaedrus · <span class="cite-code">moomooskycow/vanity</span> #altitude Studio · Strictly isolated inside <span class="cite-code">docs/labs/vanity-altitude-studio.html</span></span>
+        <span>Zero external requests · Drawn inline SVGs · Umber Gable Archival Paper &amp; Obsidian</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Direction 04 Slide-over Dossier Drawer -->
+  <div class="drawer-backdrop" id="dossier-drawer" role="dialog" aria-modal="true" aria-labelledby="dossier-title">
+    <div class="drawer-sheet">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding-bottom:14px;">
+        <div>
+          <div style="font:500 11px/1 var(--mono); color:var(--accent); text-transform:uppercase; letter-spacing:0.06em;">Expanded Register</div>
+          <h3 id="dossier-title" style="margin:4px 0 0; font:400 26px/1.08 var(--serif);">Phaedrus · Studio Dossier</h3>
+        </div>
+        <button class="ctrl-btn" id="close-dossier-btn" type="button" aria-label="Close dossier drawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <p style="margin:0; font-size:14px; color:var(--muted); line-height:1.58;">
+        Kept behind a single intentional door so the primary card stays quiet. Everything below reflects live Misty Step systems and published research.
+      </p>
+
+      <div class="card-alt">
+        <div style="font:500 11px/1 var(--mono); color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Flagship Systems &amp; Research</div>
+        <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:7px; font-size:13.8px;">
+          <li><strong>Overmind</strong> — Autonomous studio build &amp; verification loop (<span class="cite-code">overmind.mistystep.io</span>)</li>
+          <li><strong>Misty Step Research v0.13.0</strong> — Controlled AI &amp; factory evals with JSON ledgers (<span class="cite-code">research.mistystep.io</span>)</li>
+          <li><strong>Blood v0.0.23 Evals</strong> — Cassandra formal proofs of 6 Overmind failure modes &amp; 5-language Babel parity</li>
+          <li><strong>Products</strong> — Proviso, PitchRail, Scry, Cantrip, Cloudpost, Leyline</li>
+          <li><strong>Games &amp; Libraries</strong> — Moku, Chrondle, Frantic, Maelstrom, Manaburn, Spellbook, Parlor</li>
+        </ul>
+      </div>
+
+      <div class="card-alt">
+        <div style="font:500 11px/1 var(--mono); color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Machine &amp; Direct Exits</div>
+        <div style="display:flex; flex-direction:column; gap:8px; font:400 13px/1.4 var(--mono);">
+          <span>Web: https://phaedrus.io/</span>
+          <span>Studio: https://mistystep.io/</span>
+          <span>Agent Dossier: https://phaedrus.io/llms.txt (proposed)</span>
+          <span>GitHub: https://github.com/moomooskycow</span>
+          <span>Email: phaedrus@sent.com</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      "use strict";
+
+      const QUOTES = [
+        ["When action is the priority, vanity falls away.", "Marcus Aurelius"],
+        ["Avoid boredom.", "Nassim Nicholas Taleb"],
+        ["We can only see a short distance ahead, but we can see plenty there that needs to be done.", "Alan Turing"],
+        ["Prediction, not narration, is the real test of our understanding of the world.", "Nassim Nicholas Taleb"],
+        ["Be curious. Read widely. Try new things. What people call intelligence just boils down to curiosity.", "Aaron Swartz"],
+        ["Excellence is not an act but a habit.", "Aristotle"],
+        ["The struggle itself toward the heights is enough to fill a man's heart.", "Albert Camus, \"The Myth of Sisyphus\""],
+        ["Study hard what interests you the most in the most undisciplined, irreverent and original manner possible.", "Richard Feynman, \"Surely You're Joking, Mr. Feynman!\""],
+        ["Publication is not all that it is cracked up to be. But writing is.", "Anne Lamott, \"Bird by Bird\""],
+        ["Sometimes it is the people no one expects anything from who do the things that no one can imagine.", "Alan Turing"],
+        ["Real education is about genuine understanding and the ability to figure things out on your own.", "Aaron Swartz"],
+        ["In the midst of winter, I found there was, within me, an invincible summer.", "Albert Camus"],
+        ["A free person does not need to win arguments--just win.", "Nassim Nicholas Taleb, \"Skin in the Game\""],
+        ["The happiness of your life depends on the quality of your thoughts.", "Marcus Aurelius"],
+        ["Don't tell me what you \"think,\" just tell me what's in your portfolio.", "Nassim Nicholas Taleb, \"Skin in the Game\""],
+        ["A life oriented to leisure is in the end a life oriented to death--the greatest leisure of all.", "Anne Lamott, \"Bird by Bird\""]
+      ];
+
+      const AUDIT_FINDINGS = [
+        {
+          sev: "crit", axis: "GEO / Agent Readiness",
+          title: "Missing /llms.txt and /sitemap.xml (Live HTTP 404)",
+          desc: "Both https://www.phaedrus.io/llms.txt and /sitemap.xml return HTTP/2 404. Unlike mistystep.io/llms.txt and research.mistystep.io/llms.txt, agents have zero structured dossier for Phaedrus. robots.txt serves only Cloudflare's EU Article 4 comment block with zero directives.",
+          cites: ["scripts/deploy.mjs:16-22", "worker.js:1-13"]
+        },
+        {
+          sev: "crit", axis: "SEO / Structured Data",
+          title: "Zero JSON-LD Person / sameAs Graph & Dual-Origin Split",
+          desc: "No JSON-LD script (application/ld+json) block exists in index.html. Both https://phaedrus.io/ and https://www.phaedrus.io/ return HTTP/2 200 without a 301 canonical redirect, splitting signals between apex canonical and www bookmarks.",
+          cites: ["index.html:11", "index.html:3-48", "wrangler.jsonc:12-15"]
+        },
+        {
+          sev: "crit", axis: "Information Architecture",
+          title: "Missing Flagship Links (Research, Overmind, Blood, Products)",
+          desc: "The homepage exposes only 3 outbound links (Misty Step, GitHub, Email). There is zero path to Misty Step Research (v0.13.0), Overmind, Blood v0.0.23 evaluations, Manaburn, Spellbook, or flagship products (Proviso, PitchRail, Scry, Moku).",
+          cites: ["index.html:221-223", "VISION.md:8-15"]
+        },
+        {
+          sev: "high", axis: "Accessibility & Theme",
+          title: "Ignores prefers-color-scheme: dark Across All Viewports",
+          desc: "Headless Chrome verified identical rgb(29, 57, 219) cobalt output in both Light and Dark OS emulations on /. Meanwhile /changelog honors localStorage ae-mode and dark media, creating a jarring surface split.",
+          cites: ["index.html:68-70", "index.html:148", "changelog.html:10-13"]
+        },
+        {
+          sev: "high", axis: "Accessibility / Live Region",
+          title: "Unannounced 20s Auto-Rotating Quote Chyron Without Controls",
+          desc: "Quotes swap automatically every 20,000ms without aria-live, pause, or previous/next controls; the only manual advance is clicking the full-bleed portrait button, which also mutates the entire page color palette.",
+          cites: ["index.html:225", "quote-chyron.js:265", "quote-chyron.js:282-301"]
+        },
+        {
+          sev: "high", axis: "Live Console / Assets",
+          title: "Live HTTP 404 Console Error & External CDN Drift on /changelog",
+          desc: "Headless Chrome caught a live 404 network error for /favicon.ico on https://www.phaedrus.io/changelog (no link rel=icon declared). /changelog also pulls 3 external third-party URLs (Google Fonts + jsDelivr aesthetic@v0.25.0) and is completely unlinked from index.html.",
+          cites: ["changelog.html:3-19", "scripts/deploy.mjs:31-33"]
+        },
+        {
+          sev: "high", axis: "Layout & Geometry",
+          title: "Desktop Portrait Overlap & 99px Vertical Viewport Clip",
+          desc: "Measured at 1440x900: .blueText extends to right: 792px while button.face starts at x: 748.8px (43.2px overlap) and extends to y: 999px (clipped 99px past the 900px fold). On 390x844 mobile, height:0; flex:1 0 0 crops the portrait inside 349.8px.",
+          cites: ["index.html:71", "index.html:75", "index.html:158", "index.html:199"]
+        },
+        {
+          sev: "high", axis: "Touch & Tap Targets",
+          title: "Sub-44px Tap Targets on /changelog & Stale Release Notes",
+          desc: "On 390x844 mobile, commit links on /changelog measure 287.9x26.1px and 68.0x32.2px (below 44px touch guidance). CHANGELOG.md also stops at v1.0.0 (2026-10-15), omitting PR #153 Open Eye homepage launch.",
+          cites: ["changelog.html:24-30", "CHANGELOG.md:1-14"]
+        },
+        {
+          sev: "med", axis: "Assets & Caching",
+          title: "Orphaned 8.4 KB Public Asset & 139 KB Uncached HTML",
+          desc: "assets/portrait-dots.svg (8.4 KB) is uploaded and smoke-checked on every deploy, yet index.html:226 inlines the SVG directly (0 references to the file). Three base64 WOFF2 fonts add 111.7 KB inline to index.html served with max-age=0.",
+          cites: ["scripts/deploy.mjs:20", "index.html:50-52", "index.html:226"]
+        },
+        {
+          sev: "med", axis: "Security Headers",
+          title: "Missing HSTS, CSP, X-Frame-Options & Referrer-Policy",
+          desc: "Unlike mistystep.io, worker.js proxies env.ASSETS.fetch(request) without injecting HSTS, Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options: DENY, or Referrer-Policy.",
+          cites: ["worker.js:1-13"]
+        },
+        {
+          sev: "med", axis: "CSS Cascade & Docs Debt",
+          title: "Dead Failing Ink Contrast Rule & Stale Allie/CI Artifacts",
+          desc: "index.html:69 defines --spot:#d62a1d (2.98:1 FAIL on #ffb3c9) silently overridden at L143 (#80171c, 6.10:1). docs/allie/verify-latest/allie-report.md is stale (blocked on pre-Open-Eye 40b8390), and README still documents removed GitHub workflow files.",
+          cites: ["index.html:69", "index.html:143", "docs/allie/verify-latest/allie-report.md"]
+        },
+        {
+          sev: "med", axis: "Brand Alignment",
+          title: "Design Language Divergence From Umber Gable",
+          desc: "VISION.md and changelog.html remain pinned to @misty-step/aesthetic@v0.25.0 and cobalt poster tokens, whereas Misty Step's active flagship language (mistystep.io, Manaburn) is Umber Gable warm archival paper & obsidian.",
+          cites: ["VISION.md:8-10", "VISION.md:34", "changelog.html:18"]
+        },
+        {
+          sev: "pass", axis: "Core Performance & Overflow",
+          title: "Zero Horizontal Overflow & Zero External Requests on /",
+          desc: "Live and local index.html verified 0px horizontal overflow (1440/1440 and 390/390), 0 console errors, 0 third-party network requests, 44px minimum nav link height, and 43/43 passing Node unit tests.",
+          cites: ["index.html:58", "scripts/check.sh:4"]
+        },
+        {
+          sev: "pass", axis: "Contrast & Reduced Motion",
+          title: "All Active Ink Pairings Pass WCAG AA & Respect Reduced Motion",
+          desc: "Measured live contrast ratios pass AA/AAA: Ink 0 fg 7.73:1 / spot 6.97:1; Ink 1 fg 9.40:1 / spot 6.10:1; Ink 2 fg 13.25:1 / spot 7.00:1. prefers-reduced-motion cleanly disables WebGL dither and eye tracking.",
+          cites: ["index.html:145", "index.html:177", "quote-chyron.js:87"]
+        }
+      ];
+
+      const BENCH_NODES = [
+        { id: "overmind", name: "Overmind", cat: "software", x: 145, y: 88, ver: "v0.1-dev", url: "https://github.com/misty-step/overmind", summary: "One conversation with Kaylee that turns a request into software built and independently verified by agents.", links: ["research", "blood", "cloudpost"], note: "Autonomous studio control plane; open source (MIT)." },
+        { id: "proviso", name: "Proviso", cat: "software", x: 88, y: 170, ver: "v0.16.0", url: "https://proviso.app/", summary: "Compare expiring insurance policies against renewals with word-for-word PDF quotes and a signed review record.", links: ["overmind", "research"], note: "Commercial Misty Step product." },
+        { id: "pitchrail", name: "PitchRail", cat: "software", x: 175, y: 196, ver: "v0.18.1", url: "https://pitchrail.app/", summary: "Check health and finance ad creative against platform policy rules before launch.", links: ["overmind", "decision"], note: "Backed by System-1 compliance evals." },
+        { id: "scry", name: "Scry", cat: "software", x: 108, y: 266, ver: "v0", url: "https://scry.mistystep.io/", summary: "Atomic concept recall, model-judged with a one-line why, scheduled by FSRS with REST API and CLI.", links: ["decision", "manaburn"], note: "Quiet study canvas; free 7 days then $5/mo." },
+        { id: "cantrip", name: "Cantrip", cat: "software", x: 238, y: 274, ver: "v0.2.0", url: "https://cantrip.mistystep.io/", summary: "Dictation for macOS and Linux. Keep the audio and transcript, retry edits, choose local or cloud models.", links: ["overmind", "blood"], note: "Built for fast voice-to-system workflows." },
+        { id: "cloudpost", name: "Cloudpost", cat: "software", x: 256, y: 122, ver: "v3.1.0", url: "https://cloudpost.mistystep.io/", summary: "Maps US data centers, the power and water behind them, and the primary evidence for each claim.", links: ["research", "overmind"], note: "Evidence-first civic ledger." },
+        { id: "research", name: "Research Journal", cat: "research", x: 356, y: 78, ver: "v0.13.0", url: "https://research.mistystep.io/", summary: "Publication-grade interactive visualizations and machine-queryable JSON ledgers for controlled AI & factory experiments.", links: ["overmind", "blood", "moku", "decision"], note: "Publishes inconclusive results alongside supported hypotheses." },
+        { id: "blood", name: "Blood v0.0.23 Evals", cat: "research", x: 465, y: 126, ver: "v0.0.23", url: "https://blood-lang.org/", summary: "Cassandra formal proofs of 6 Overmind failure modes (catching 1 real budget leak) plus 5-language Babel parity benchmark.", links: ["overmind", "research", "cantrip"], note: "Evaluated alongside Go, Rust, Zig, and TypeScript." },
+        { id: "decision", name: "System-1 Bakeoffs", cat: "research", x: 368, y: 184, ver: "N=720+", url: "https://research.mistystep.io/llms.txt", summary: "Controlled latency, Brier calibration, and cost evaluations across Gemini Decision 2, Claude 5.6 effort sweeps, and transcription models.", links: ["research", "pitchrail", "scry"], note: "Directly informs Misty Step house defaults." },
+        { id: "moku", name: "Moku", cat: "play", x: 540, y: 76, ver: "v0.17.0", url: "https://moku.mistystep.io/", summary: "Calm Go platform with an embodied adaptive teacher, correspondence play, and 1,044 KataGo-checked puzzles.", links: ["research", "manaburn"], note: "25k to 3d+ puzzle bank verified with zero check breaks." },
+        { id: "chrondle", name: "Chrondle", cat: "play", x: 604, y: 162, ver: "v0.26.1", url: "https://chrondle.app/", summary: "Daily history game: guess the year of historical events in six tries or less.", links: ["parlor", "moku"], note: "Live daily cadence game." },
+        { id: "parlor", name: "Parlor & Table Games", cat: "play", x: 520, y: 230, ver: "v1.6.0", url: "https://parlor.mistystep.io/", summary: "Open-source rooms and turn primitives powering Frantic, Maelstrom, Linejam, Poppycock, and Tripwire.", links: ["chrondle", "manaburn"], note: "Phone-first multiplayer at one table." },
+        { id: "manaburn", name: "Manaburn & Umber Gable", cat: "craft", x: 392, y: 278, ver: "v0.13.0", url: "https://manaburn.mistystep.io/", summary: "Living design system: tactile ink, paper grain, Instrument Serif + IBM Plex typography, and per-app variance.", links: ["scry", "moku", "woodworks"], note: "Owns the Umber Gable visual grammar." },
+        { id: "woodworks", name: "Prowell & Physical Craft", cat: "craft", x: 586, y: 294, ver: "v6.2.0", url: "https://mistystep.io/systems", summary: "Craft-first collaborations (Prowell Woodworks, Leyline family atlas, quiet physical-world aesthetics).", links: ["manaburn", "parlor"], note: "Bridges woodworking discipline and digital joinery." }
+      ];
+
+      const NOTEBOOK_ENTRIES = [
+        {
+          id: "nb-1", date: "2026-12-25", kind: "artifact", tag: "Accessibility · CSS",
+          title: "Open Eye Ink & Contrast Inspector (Live Micro-Artifact)",
+          summary: "Interactive contrast calculator comparing live phaedrus.io inks against proposed Umber Gable Archival Paper and Obsidian registers.",
+          artifactType: "contrast"
+        },
+        {
+          id: "nb-2", date: "2026-12-25", kind: "dispatch", tag: "Systems · Blood",
+          title: "Cassandra & Babel: Proving Six Overmind Failure Modes in Blood v0.0.23",
+          summary: "Formal invariant checks in Blood v0.0.23 caught one real unsettled budget leak in Overmind's dispatch state machine while matching bit-exact parity across Go 1.23.4, Rust 1.97.1, Zig 0.17.1, and TypeScript.",
+          body: "Instead of debating systems languages in the abstract, we ported our real Tavern, Frantic, and Verdict state machines across five compilers and fault-injected every sandbox boundary. Typed effects forced unsettled budget states into the open at compile time."
+        },
+        {
+          id: "nb-3", date: "2026-12-22", kind: "artifact", tag: "Research · Ledgers",
+          title: "Misty Step Research Verification Ledger Explorer (Live Micro-Artifact)",
+          summary: "Inspect sample sizes, verdicts, and machine-readable JSON slugs across Misty Step's published December 2026 experiments.",
+          artifactType: "research"
+        },
+        {
+          id: "nb-4", date: "2026-12-22", kind: "dispatch", tag: "Moku · KataGo",
+          title: "Scaling the Go Puzzle Bank to 1,044 Checked Problems (25k to 3d+)",
+          summary: "KataGo grew Moku's verified puzzle bank from 221 to 475 to 1,044 single-best-move puzzles across six grades with zero schema or check violations.",
+          body: "Each puzzle requires a uniquely winning primary line verified under deep search effort. The bank now spans beginner capture problems through 3d+ tesuji, with JSON artifacts published at research.mistystep.io/experiments/moku-katago-puzzles-v5.json."
+        },
+        {
+          id: "nb-5", date: "2026-12-20", kind: "reading", tag: "Aesthetic · Reference",
+          title: "Reading Note: Paco Coursey & Unboxed Editorial Rhythm",
+          summary: "Why italic serif interruptions inside a quiet sans column separate thoughts more cleanly than bordered cards or drop shadows.",
+          body: "A personal site earns attention by lowering visual pressure. Whitespace, line measure (60-65ch), and deliberate shifts between roman sans and italic serif carry hierarchy without decorative boxes."
+        },
+        {
+          id: "nb-6", date: "2026-12-18", kind: "artifact", tag: "Daybook · Quotes",
+          title: "No-Repeat Fisher-Yates Quote Deck (Live Micro-Artifact)",
+          summary: "Playable implementation of vanity/quote-chyron.js's shuffled deck algorithm over 16 real quotes from Phaedrus's 429-quote Daybook pool.",
+          artifactType: "deck"
+        },
+        {
+          id: "nb-7", date: "2026-10-15", kind: "reading", tag: "Governance · VISION.md",
+          title: "Reading Note: Vanity Vision & Privacy Projection Boundary",
+          summary: "Why local Daybook drafts never cross into public Git surfaces automatically, and why restraint remains the core product of phaedrus.io.",
+          body: "vanity enforces a strict privacy wall: scripts/generate-quotes.mjs and scripts/generate-taste.mjs fail closed if private note text ever appears in a public field. Any altitude redesign must keep that boundary inviolable."
+        }
+      ];
+
+      const LLMS_TXT = `# Phaedrus
+
+> Making things. Beautiful, useful, or just fun.
+> Independent software craftsman and founder of Misty Step (https://mistystep.io/).
+
+## Identity
+- Name: Phaedrus
+- Role: Founder, Misty Step (one-person software studio)
+- Canonical URL: https://phaedrus.io/
+- GitHub: https://github.com/moomooskycow
+- Contact: mailto:phaedrus@sent.com
+
+## Studio & Flagship Systems
+- [Misty Step](https://mistystep.io/) -- Independent software studio building AI advisory systems, focused products, games, and craft libraries.
+- [Overmind](https://github.com/misty-step/overmind) -- Autonomous studio build and verification loop (MIT).
+- [Misty Step Research](https://research.mistystep.io/) -- Controlled AI and software-factory experiments with public JSON ledgers (v0.13.0, /llms.txt).
+- [Proviso](https://proviso.app/) -- Insurance policy comparison with word-for-word PDF citations.
+- [PitchRail](https://pitchrail.app/) -- Health and finance ad creative policy compliance checks.
+- [Scry](https://scry.mistystep.io/) -- Atomic concept recall scheduled by FSRS with model grading.
+- [Moku](https://moku.mistystep.io/) -- Calm Go board with adaptive teacher and 1,044 KataGo-checked puzzles.
+- [Cantrip](https://cantrip.mistystep.io/) -- Local and cloud voice dictation for macOS and Linux.
+- [Cloudpost](https://cloudpost.mistystep.io/) -- Evidence ledger of US data centers, power, and water commitments.
+
+## Frontier Evaluations & Craft Libraries
+- [Blood v0.0.23 Evals](https://blood-lang.org/) -- Formal Cassandra proofs of 6 Overmind failure modes and 5-language Babel parity benchmark.
+- [Manaburn](https://manaburn.mistystep.io/) -- Living Umber Gable design system and interactive kit.
+- [Spellbook](https://spellbook.mistystep.io/) -- Repeatable skills and eval primitives for coding agents.
+- [Parlor](https://parlor.mistystep.io/) -- Open-source rooms and turns for phone-first multiplayer games.
+
+## Machine Endpoints
+- Studio llms.txt: https://mistystep.io/llms.txt
+- Research llms.txt: https://research.mistystep.io/llms.txt
+- Research API: https://research.mistystep.io/api/experiments
+- Site Changelog: https://phaedrus.io/changelog`;
+
+      const JSON_LD = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Phaedrus",
+        "url": "https://phaedrus.io/",
+        "description": "Making things. Beautiful, useful, or just fun. Founder of Misty Step.",
+        "email": "mailto:phaedrus@sent.com",
+        "sameAs": [
+          "https://mistystep.io/",
+          "https://github.com/moomooskycow",
+          "https://research.mistystep.io/",
+          "https://github.com/misty-step/overmind"
+        ],
+        "worksFor": {
+          "@type": "Organization",
+          "name": "Misty Step",
+          "url": "https://mistystep.io/"
+        },
+        "knowsAbout": [
+          "AI agent verification systems",
+          "Software studio craft",
+          "Design systems (Umber Gable / Manaburn)",
+          "Systems language evaluation (Blood, Go, Rust, Zig)"
+        ]
+      }, null, 2);
+
+      const SIM_QUERIES = {
+        who: {
+          prompt: "Query: \"Who is Phaedrus (phaedrus.io) and what software do they build?\"",
+          before: "Phaedrus runs a minimalist personal webpage at phaedrus.io with the tagline 'Making things. Beautiful, useful, or just fun.' and links to Misty Step and GitHub. No further details about products, research, or systems are discoverable from phaedrus.io.",
+          beforeCites: ["https://www.phaedrus.io/ (3 links only; 0 JSON-LD)", "https://www.phaedrus.io/llms.txt -> HTTP 404"],
+          after: "Phaedrus is the founder of Misty Step, an independent one-person software studio building commercial tools (Proviso, PitchRail, Scry), daily/table games (Moku, Chrondle, Frantic, Maelstrom), autonomous build infrastructure (Overmind), and public AI engineering research.",
+          afterCites: ["https://phaedrus.io/llms.txt (Identity & Studio)", "JSON-LD Person -> worksFor: Misty Step", "https://mistystep.io/llms.txt"]
+        },
+        research: {
+          prompt: "Query: \"What controlled AI or programming-language evaluations has Phaedrus published?\"",
+          before: "phaedrus.io does not link to any research journal, evaluation suite, or Blood language benchmarks. An agent crawling only phaedrus.io misses Misty Step Research v0.13.0 completely.",
+          beforeCites: ["https://www.phaedrus.io/ (0 links to research.mistystep.io)", "https://www.phaedrus.io/sitemap.xml -> HTTP 404"],
+          after: "Phaedrus publishes controlled evaluations at research.mistystep.io (v0.13.0) with raw JSON ledgers -- including 1,044 KataGo-checked Go puzzles, 486 Claude 5.6 effort runs, 720-request System-1 decision model bakeoffs, and Blood v0.0.23 Cassandra formal proofs.",
+          afterCites: ["https://phaedrus.io/llms.txt#frontier-evaluations", "https://research.mistystep.io/llms.txt", "https://research.mistystep.io/api/experiments"]
+        },
+        overmind: {
+          prompt: "Query: \"How does Phaedrus's Overmind build system work and where is its source?\"",
+          before: "Overmind is not mentioned anywhere on phaedrus.io or in its metadata. Agents must guess repository locations or rely on stale third-party snippets.",
+          beforeCites: ["https://www.phaedrus.io/ (no Overmind reference)", "index.html:221-223 (only 3 nav links)"],
+          after: "Overmind (github.com/misty-step/overmind, MIT) turns a studio request into software built and independently verified by AI agents. Its intent-ergonomics study (N=252 sessions) is published on research.mistystep.io.",
+          afterCites: ["https://phaedrus.io/llms.txt#studio-flagship-systems", "https://github.com/misty-step/overmind", "https://research.mistystep.io/experiments/overmind-intent-ergonomics.json"]
+        },
+        oss: {
+          prompt: "Query: \"Which open-source craft libraries come from Phaedrus's studio?\"",
+          before: "phaedrus.io links to github.com/moomooskycow (personal account), omitting the misty-step organization libraries (Manaburn, Spellbook, Parlor, Overmind).",
+          beforeCites: ["https://github.com/moomooskycow (personal repos only)", "0 links to manaburn / spellbook / parlor"],
+          after: "Misty Step publishes Manaburn (living Umber Gable design system), Spellbook (repeatable agent skills and evals), Parlor (phone-first multiplayer rooms and turns), and Overmind (MIT).",
+          afterCites: ["https://phaedrus.io/llms.txt#frontier-evaluations-craft-libraries", "https://manaburn.mistystep.io/", "https://spellbook.mistystep.io/"]
+        }
+      };
+
+      const rootEl = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      const sunIco = document.getElementById("theme-icon-sun");
+      const moonIco = document.getElementById("theme-icon-moon");
+      const themeLabel = document.getElementById("theme-label");
+
+      function applyTheme(mode) {
+        rootEl.setAttribute("data-theme", mode);
+        const isDark = mode === "dark";
+        sunIco.style.display = isDark ? "block" : "none";
+        moonIco.style.display = isDark ? "none" : "block";
+        themeLabel.textContent = isDark ? "Paper" : "Obsidian";
+        themeBtn.setAttribute("aria-label", isDark ? "Switch to Archival Paper light theme" : "Switch to Obsidian dark theme");
+      }
+
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(prefersDark ? "dark" : "light");
+
+      themeBtn.addEventListener("click", () => {
+        applyTheme(rootEl.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      const canvas = document.getElementById("ambient-canvas");
+      const ctx = canvas.getContext("2d");
+      const motionBtn = document.getElementById("motion-toggle");
+      const motionLbl = document.getElementById("motion-label");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let fieldEnabled = !reducedMotion.matches;
+      let particles = [];
+      let pointer = { x: -999, y: -999 };
+      let rafId = 0;
+
+      function initParticles() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = w;
+        canvas.height = h;
+        const count = Math.min(34, Math.max(16, Math.floor((w * h) / 42000)));
+        particles = Array.from({ length: count }, (_, i) => ({
+          x: ((i * 197) % w) + Math.random() * 40,
+          y: ((i * 131) % h) + Math.random() * 40,
+          vx: (Math.random() - 0.5) * 0.22,
+          vy: (Math.random() - 0.5) * 0.22,
+          r: 1.1 + (i % 3) * 0.45
+        }));
+      }
+
+      function drawField(step) {
+        if (!ctx) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const isDark = rootEl.getAttribute("data-theme") === "dark";
+        const dotColor = isDark ? "rgba(244, 238, 223, 0.28)" : "rgba(35, 30, 28, 0.20)";
+        const lineColor = isDark ? "rgba(255, 136, 110, 0.11)" : "rgba(180, 50, 29, 0.09)";
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (step) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0 || p.x > w) p.vx *= -1;
+            if (p.y < 0 || p.y > h) p.vy *= -1;
+            const dx = pointer.x - p.x;
+            const dy = pointer.y - p.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 10 && dist < 140) {
+              p.x -= (dx / dist) * 0.14;
+              p.y -= (dy / dist) * 0.14;
+            }
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = dotColor;
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const d = Math.hypot(p.x - q.x, p.y - q.y);
+            if (d < 135) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = lineColor;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function loopField() {
+        if (!fieldEnabled || document.hidden) return;
+        drawField(true);
+        rafId = requestAnimationFrame(loopField);
+      }
+
+      function syncMotionUI() {
+        motionBtn.setAttribute("aria-pressed", String(fieldEnabled));
+        motionLbl.textContent = fieldEnabled ? "Field On" : "Field Still";
+        cancelAnimationFrame(rafId);
+        drawField(false);
+        if (fieldEnabled && !reducedMotion.matches) rafId = requestAnimationFrame(loopField);
+      }
+
+      initParticles();
+      syncMotionUI();
+      window.addEventListener("resize", () => { initParticles(); drawField(false); });
+      window.addEventListener("pointermove", (e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+      motionBtn.addEventListener("click", () => { fieldEnabled = !fieldEnabled; syncMotionUI(); });
+
+      const tabBtns = Array.from(document.querySelectorAll("#studio-tabs [role='tab']"));
+      const panels = Array.from(document.querySelectorAll(".panel"));
+
+      function activateTab(tab) {
+        tabBtns.forEach((b) => {
+          const active = b === tab;
+          b.setAttribute("aria-selected", String(active));
+          b.tabIndex = active ? 0 : -1;
+        });
+        const targetId = tab.getAttribute("data-panel");
+        panels.forEach((p) => p.classList.toggle("is-active", p.id === targetId));
+        tab.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", inline: "nearest", block: "nearest" });
+      }
+
+      tabBtns.forEach((btn, idx) => {
+        btn.addEventListener("click", () => activateTab(btn));
+        btn.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            const next = tabBtns[(idx + 1) % tabBtns.length];
+            next.focus();
+            activateTab(next);
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            const prev = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length];
+            prev.focus();
+            activateTab(prev);
+          }
+        });
+      });
+
+      const findingsGrid = document.getElementById("audit-findings-grid");
+      const sevLabel = { crit: "Critical", high: "High", med: "Medium", pass: "Verified Pass" };
+      const escHtml = (str) => String(str).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[m]);
+
+      function renderFindings(filter) {
+        const items = filter === "all" ? AUDIT_FINDINGS : AUDIT_FINDINGS.filter((f) => f.sev === filter);
+        findingsGrid.innerHTML = items.map((f) => `
+          <article class="finding-card">
+            <div class="finding-top">
+              <span class="finding-axis">${f.axis}</span>
+              <span class="badge ${f.sev}">${sevLabel[f.sev]}</span>
+            </div>
+            <h3>${escHtml(f.title)}</h3>
+            <p>${escHtml(f.desc)}</p>
+            <div class="finding-cites">
+              ${f.cites.map((c) => `<span class="cite-code">${escHtml(c)}</span>`).join("")}
+            </div>
+          </article>
+        `).join("");
+      }
+      renderFindings("all");
+
+      document.querySelectorAll("#audit-filters .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#audit-filters .chip").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          renderFindings(btn.dataset.sev);
+        });
+      });
+
+      document.querySelectorAll(".marginalia-trigger").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const noteId = "note-" + btn.dataset.note;
+          document.querySelectorAll(".marginalia-trigger").forEach((b) => b.setAttribute("aria-expanded", String(b === btn)));
+          document.querySelectorAll(".margin-card").forEach((c) => c.classList.toggle("is-highlighted", c.id === noteId));
+        });
+      });
+
+      document.querySelectorAll(".essay-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = btn.closest(".essay-item");
+          const open = item.classList.toggle("is-open");
+          btn.setAttribute("aria-expanded", String(open));
+        });
+      });
+
+      let d1Idx = 0;
+      let d1Paused = false;
+      const d1Text = document.getElementById("d1-quote-text");
+      const d1Cite = document.getElementById("d1-quote-cite");
+      const d1Counter = document.getElementById("d1-quote-idx");
+      const d1PauseBtn = document.getElementById("d1-pause");
+
+      function showD1Quote(i) {
+        d1Idx = (i + QUOTES.length) % QUOTES.length;
+        d1Text.textContent = "\"" + QUOTES[d1Idx][0] + "\"";
+        d1Cite.textContent = QUOTES[d1Idx][1];
+        d1Counter.textContent = (d1Idx + 1) + " / " + QUOTES.length;
+      }
+      showD1Quote(0);
+
+      document.getElementById("d1-next").addEventListener("click", () => showD1Quote(d1Idx + 1));
+      document.getElementById("d1-prev").addEventListener("click", () => showD1Quote(d1Idx - 1));
+      d1PauseBtn.addEventListener("click", () => {
+        d1Paused = !d1Paused;
+        d1PauseBtn.setAttribute("aria-pressed", String(d1Paused));
+        d1PauseBtn.classList.toggle("is-active", d1Paused);
+        d1PauseBtn.textContent = d1Paused ? "Auto Paused" : "Pause Auto";
+      });
+      setInterval(() => {
+        if (!d1Paused && !document.hidden && !reducedMotion.matches) showD1Quote(d1Idx + 1);
+      }, 14000);
+
+      const benchSvg = document.getElementById("bench-svg");
+      const benchCards = document.getElementById("bench-cards");
+      const benchInspector = document.getElementById("bench-inspector");
+      const benchCountLbl = document.getElementById("bench-count-lbl");
+      const catNames = { software: "Software & Systems", research: "Frontier Research", play: "Play & Games", craft: "Physical Craft" };
+      const catColors = { software: "var(--cobalt)", research: "var(--accent)", play: "var(--good)", craft: "var(--hold)" };
+      let benchFilter = "all";
+      let selectedNodeId = "overmind";
+
+      function renderBench() {
+        const visibleIds = new Set(BENCH_NODES.filter((n) => benchFilter === "all" || n.cat === benchFilter).map((n) => n.id));
+        if (!visibleIds.has(selectedNodeId)) selectedNodeId = Array.from(visibleIds)[0];
+        benchCountLbl.textContent = visibleIds.size + " active nodes";
+
+        const nodeMap = new Map(BENCH_NODES.map((n) => [n.id, n]));
+        const edgesSeen = new Set();
+        let edgeSvg = "";
+        BENCH_NODES.forEach((n) => {
+          n.links.forEach((targetId) => {
+            const target = nodeMap.get(targetId);
+            if (!target) return;
+            const key = [n.id, targetId].sort().join("--");
+            if (edgesSeen.has(key)) return;
+            edgesSeen.add(key);
+            const lit = n.id === selectedNodeId || targetId === selectedNodeId;
+            const dim = !visibleIds.has(n.id) && !visibleIds.has(targetId);
+            edgeSvg += `<line class="c-edge ${lit ? "is-lit" : ""}" x1="${n.x}" y1="${n.y}" x2="${target.x}" y2="${target.y}" style="opacity:${dim ? 0.12 : (lit ? 0.95 : 0.42)}" />`;
+          });
+        });
+
+        const nodesSvg = BENCH_NODES.map((n) => {
+          const isSel = n.id === selectedNodeId;
+          const isDim = !visibleIds.has(n.id);
+          return `
+            <g class="c-node ${isDim ? "is-dim" : ""}" data-id="${n.id}" tabindex="0" role="button" aria-label="Inspect ${n.name}">
+              ${isSel ? `<circle cx="${n.x}" cy="${n.y}" r="16" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 3" />` : ""}
+              <circle class="core" cx="${n.x}" cy="${n.y}" r="${isSel ? 8.5 : 6}" fill="${catColors[n.cat]}" stroke="var(--surface)" stroke-width="2" />
+              <text x="${n.x}" y="${n.y - 12}" text-anchor="middle">${n.name}</text>
+            </g>
+          `;
+        }).join("");
+
+        benchSvg.innerHTML = `<g>${edgeSvg}</g><g>${nodesSvg}</g>`;
+        benchSvg.querySelectorAll(".c-node").forEach((g) => {
+          const pick = () => { selectedNodeId = g.dataset.id; renderBench(); };
+          g.addEventListener("click", pick);
+          g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+        });
+
+        const visibleNodes = BENCH_NODES.filter((n) => visibleIds.has(n.id));
+        benchCards.innerHTML = visibleNodes.map((n) => `
+          <button class="bench-item ${n.id === selectedNodeId ? "is-selected" : ""}" data-id="${n.id}" type="button">
+            <span class="bi-cat">${catNames[n.cat]} · ${n.ver}</span>
+            <span class="bi-name">${n.name}</span>
+            <span class="bi-desc">${n.summary}</span>
+          </button>
+        `).join("");
+
+        benchCards.querySelectorAll(".bench-item").forEach((btn) => {
+          btn.addEventListener("click", () => { selectedNodeId = btn.dataset.id; renderBench(); });
+        });
+
+        const cur = nodeMap.get(selectedNodeId);
+        const relLinks = cur.links.map((id) => nodeMap.get(id)).filter(Boolean);
+        benchInspector.innerHTML = `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="badge ${cur.cat === "research" ? "crit" : cur.cat === "play" ? "pass" : cur.cat === "craft" ? "high" : "med"}">${catNames[cur.cat]}</span>
+            <span class="cite-code">${cur.ver}</span>
+          </div>
+          <h3 style="margin:0; font:400 28px/1.08 var(--serif);">${cur.name}</h3>
+          <p style="margin:0; font-size:14.2px; line-height:1.58; color:var(--ink);">${cur.summary}</p>
+          <div class="card-alt" style="padding:12px 14px; font-size:13px; color:var(--muted);">
+            <strong style="color:var(--ink); display:block; margin-bottom:4px;">Atelier Note</strong>
+            ${cur.note}
+          </div>
+          <div>
+            <div style="font:500 11px/1 var(--mono); color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Connected Nodes</div>
+            <div class="chip-row">
+              ${relLinks.map((r) => `<button class="chip bench-jump" data-id="${r.id}" type="button">${r.name}</button>`).join("")}
+            </div>
+          </div>
+          <div style="padding-top:10px; border-top:1px solid var(--line); font:500 13px/1 var(--mono); overflow-wrap:anywhere;">
+            <a href="${cur.url}" target="_blank" rel="noopener noreferrer">${cur.url}</a>
+          </div>
+        `;
+        benchInspector.querySelectorAll(".bench-jump").forEach((b) => {
+          b.addEventListener("click", () => {
+            benchFilter = "all";
+            document.querySelectorAll("#bench-filters .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.cat === "all"));
+            selectedNodeId = b.dataset.id;
+            renderBench();
+          });
+        });
+      }
+
+      document.querySelectorAll("#bench-filters .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#bench-filters .chip").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          benchFilter = btn.dataset.cat;
+          renderBench();
+        });
+      });
+      renderBench();
+
+      const nbList = document.getElementById("nb-list");
+      const nbSearch = document.getElementById("nb-search");
+      let nbFilter = "all";
+      let nbOpenId = "nb-1";
+
+      const ARTIFACT_PALETTES = [
+        { name: "Umber Archival Paper", bg: "#f6f2e7", fg: "#231e1c", accent: "#b4321d", fgCr: "14.5:1 AAA", accCr: "5.8:1 AA" },
+        { name: "Umber Obsidian Night", bg: "#0f1216", fg: "#f4eedf", accent: "#ff886e", fgCr: "16.3:1 AAA", accCr: "8.2:1 AAA" },
+        { name: "Live Ink 0 (Cobalt)", bg: "#1d39db", fg: "#fffdf0", accent: "#e0ff42", fgCr: "7.73:1 AAA", accCr: "6.97:1 AA" },
+        { name: "Live Ink 1 (Rose)", bg: "#ffb3c9", fg: "#242036", accent: "#80171c", fgCr: "9.40:1 AAA", accCr: "6.10:1 AA (L69 dead 2.98:1)" }
+      ];
+
+      const RESEARCH_LEDGER = [
+        { slug: "moku-katago-puzzles-v5", title: "1,044 checked Go puzzles (25k to 3d+)", n: "N=1,044 puzzles", verdict: "Baseline only", result: "KataGo verified 1,044 single-best-move puzzles with 0 schema/check breaks." },
+        { slug: "claude-56-effort-and-pdf-eval", title: "Claude Opus 5.6 vs Sonnet 5.6 effort sweep", n: "N=486 graded runs", verdict: "Supported", result: "Opus 5.6 on low effort matched higher settings; Sonnet cost less with occasional unusable files." },
+        { slug: "overmind-intent-ergonomics", title: "Can a new agent run Overmind unaided?", n: "N=252 sessions", verdict: "Supported", result: "60/60 requests handled with the two-file guide vs 50/60 without." },
+        { slug: "decision-model-bakeoff", title: "System-1 Decision Model Bake-off", n: "N=720 requests", verdict: "Adopt Default", result: "gemini-decision-2 reached 0.999 AUROC, 124ms text median, Visual Brier 0.024." }
+      ];
+
+      let deckBag = [];
+      let deckDrawn = 0;
+      function drawDeckQuote() {
+        if (!deckBag.length) {
+          deckBag = QUOTES.map((_, i) => i);
+          for (let i = deckBag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = deckBag[i]; deckBag[i] = deckBag[j]; deckBag[j] = t;
+          }
+          deckDrawn = 0;
+        }
+        deckDrawn++;
+        return QUOTES[deckBag.pop()];
+      }
+
+      function buildArtifactHtml(type) {
+        if (type === "contrast") {
+          return `
+            <div class="nb-artifact" id="art-contrast">
+              <div style="font:500 11.5px/1 var(--mono); color:var(--muted); margin-bottom:10px;">MICRO-ARTIFACT A · REGISTER CONTRAST VERIFIER</div>
+              <div class="chip-row" style="margin-bottom:12px;">
+                ${ARTIFACT_PALETTES.map((p, i) => `<button class="chip art-pal-btn ${i === 0 ? "is-active" : ""}" data-pi="${i}" type="button">${p.name}</button>`).join("")}
+              </div>
+              <div id="art-pal-preview" style="border-radius:8px; padding:16px; border:1px solid var(--line-strong); background:#f6f2e7; color:#231e1c;">
+                <div style="font:400 22px/1.15 var(--serif);">Phaedrus -- Making things. Beautiful, useful, or just fun.</div>
+                <div id="art-pal-accent" style="margin-top:8px; font:400 15px/1.35 var(--serif); font-style:italic; color:#b4321d;">"Prediction, not narration, is the real test of our understanding of the world."</div>
+                <div id="art-pal-stats" style="margin-top:10px; font:400 12px/1.4 var(--mono);">Text Contrast: 14.5:1 AAA · Accent Contrast: 5.8:1 AA</div>
+              </div>
+            </div>
+          `;
+        }
+        if (type === "research") {
+          return `
+            <div class="nb-artifact" id="art-research">
+              <div style="font:500 11.5px/1 var(--mono); color:var(--muted); margin-bottom:10px;">MICRO-ARTIFACT B · RESEARCH LEDGER INSPECTOR (v0.13.0)</div>
+              <div class="chip-row" style="margin-bottom:12px;">
+                ${RESEARCH_LEDGER.map((r, i) => `<button class="chip art-res-btn ${i === 0 ? "is-active" : ""}" data-ri="${i}" type="button">${r.slug}</button>`).join("")}
+              </div>
+              <div id="art-res-box" style="font-size:13.8px; line-height:1.55;">
+                <strong>${RESEARCH_LEDGER[0].title}</strong> <span class="badge pass" style="margin-left:6px;">${RESEARCH_LEDGER[0].verdict}</span>
+                <div style="font:400 12px/1.5 var(--mono); color:var(--muted); margin-top:4px;">${RESEARCH_LEDGER[0].n} · /experiments/${RESEARCH_LEDGER[0].slug}.json</div>
+                <p style="margin:8px 0 0; color:var(--muted);">${RESEARCH_LEDGER[0].result}</p>
+              </div>
+            </div>
+          `;
+        }
+        const first = drawDeckQuote();
+        return `
+          <div class="nb-artifact" id="art-deck">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <span style="font:500 11.5px/1 var(--mono); color:var(--muted);">MICRO-ARTIFACT C · FISHER-YATES NO-REPEAT DECK</span>
+              <span id="art-deck-prog" class="cite-code">Drawn ${deckDrawn} / ${QUOTES.length}</span>
+            </div>
+            <blockquote style="margin:0; font:400 18px/1.38 var(--serif); font-style:italic;" id="art-deck-q">"${first[0]}"</blockquote>
+            <div style="margin-top:6px; font:400 12px/1.4 var(--mono); color:var(--muted);" id="art-deck-c">${first[1]}</div>
+            <div style="margin-top:12px;">
+              <button class="chip is-active" id="art-deck-draw" type="button">Draw Next Without Repeat</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderNotebook() {
+        const q = (nbSearch.value || "").trim().toLowerCase();
+        const kindBadge = { dispatch: "med", reading: "high", artifact: "pass" };
+        const items = NOTEBOOK_ENTRIES.filter((e) => {
+          if (nbFilter !== "all" && e.kind !== nbFilter) return false;
+          if (!q) return true;
+          return (e.title + " " + e.tag + " " + e.summary).toLowerCase().includes(q);
+        });
+
+        if (!items.length) {
+          nbList.innerHTML = `<div style="padding:24px; color:var(--muted); text-align:center;">No notebook entries match "${q.replace(/</g, "&lt;")}".</div>`;
+          return;
+        }
+
+        nbList.innerHTML = items.map((e) => {
+          const isOpen = e.id === nbOpenId;
+          return `
+            <div class="nb-entry ${isOpen ? "is-open" : ""}" data-id="${e.id}">
+              <button class="nb-row" type="button" aria-expanded="${isOpen}">
+                <span class="nb-date">${e.date}</span>
+                <span><span class="badge ${kindBadge[e.kind]}">${e.kind}</span></span>
+                <span class="nb-title">${e.title}</span>
+                <span style="font:400 12px/1 var(--mono); color:var(--muted);">${isOpen ? "Close" : "Open"}</span>
+              </button>
+              <div class="nb-drawer">
+                <p style="margin:14px 0 0; font-size:14px; color:var(--ink); line-height:1.6;">${e.summary}</p>
+                ${e.body ? `<p style="margin:10px 0 0; font-size:13.8px; color:var(--muted); line-height:1.62;">${e.body}</p>` : ""}
+                ${e.artifactType ? buildArtifactHtml(e.artifactType) : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        nbList.querySelectorAll(".nb-row").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.closest(".nb-entry").dataset.id;
+            nbOpenId = nbOpenId === id ? null : id;
+            renderNotebook();
+          });
+        });
+
+        nbList.querySelectorAll(".art-pal-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const p = ARTIFACT_PALETTES[Number(b.dataset.pi)];
+            nbList.querySelectorAll(".art-pal-btn").forEach((x) => x.classList.toggle("is-active", x === b));
+            const prev = document.getElementById("art-pal-preview");
+            const acc = document.getElementById("art-pal-accent");
+            const st = document.getElementById("art-pal-stats");
+            if (prev && acc && st) {
+              prev.style.background = p.bg;
+              prev.style.color = p.fg;
+              acc.style.color = p.accent;
+              st.textContent = "Text Contrast: " + p.fgCr + " · Accent Contrast: " + p.accCr;
+            }
+          });
+        });
+
+        nbList.querySelectorAll(".art-res-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const r = RESEARCH_LEDGER[Number(b.dataset.ri)];
+            nbList.querySelectorAll(".art-res-btn").forEach((x) => x.classList.toggle("is-active", x === b));
+            const box = document.getElementById("art-res-box");
+            if (box) {
+              box.innerHTML = `
+                <strong>${r.title}</strong> <span class="badge pass" style="margin-left:6px;">${r.verdict}</span>
+                <div style="font:400 12px/1.5 var(--mono); color:var(--muted); margin-top:4px;">${r.n} · /experiments/${r.slug}.json</div>
+                <p style="margin:8px 0 0; color:var(--muted);">${r.result}</p>
+              `;
+            }
+          });
+        });
+
+        const drawBtn = document.getElementById("art-deck-draw");
+        if (drawBtn) {
+          drawBtn.addEventListener("click", () => {
+            const next = drawDeckQuote();
+            document.getElementById("art-deck-q").textContent = "\"" + next[0] + "\"";
+            document.getElementById("art-deck-c").textContent = next[1];
+            document.getElementById("art-deck-prog").textContent = "Drawn " + deckDrawn + " / " + QUOTES.length;
+          });
+        }
+      }
+
+      document.querySelectorAll("#nb-filters .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#nb-filters .chip").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          nbFilter = btn.dataset.kind;
+          renderNotebook();
+        });
+      });
+      nbSearch.addEventListener("input", renderNotebook);
+      renderNotebook();
+
+      const d4Stage = document.getElementById("d4-stage");
+      const d4RegOrder = ["paper", "cobalt", "obsidian"];
+      const d4Emblem = document.getElementById("d4-emblem");
+      const d4Pupil = document.getElementById("d4-pupil-group");
+      const d4QuoteText = document.getElementById("d4-quote-text");
+      const d4QuoteCite = document.getElementById("d4-quote-cite");
+      let d4QIdx = 0;
+
+      function setD4Register(reg) {
+        d4Stage.setAttribute("data-register", reg);
+        document.querySelectorAll("#d4-reg-chips .chip").forEach((b) => b.classList.toggle("is-active", b.dataset.reg === reg));
+      }
+
+      function nextD4Quote() {
+        d4QIdx = (d4QIdx + 1) % QUOTES.length;
+        d4QuoteText.textContent = "\"" + QUOTES[d4QIdx][0] + "\"";
+        d4QuoteCite.textContent = QUOTES[d4QIdx][1];
+      }
+
+      document.querySelectorAll("#d4-reg-chips .chip").forEach((b) => {
+        b.addEventListener("click", () => setD4Register(b.dataset.reg));
+      });
+      d4Emblem.addEventListener("click", () => {
+        const cur = d4Stage.getAttribute("data-register");
+        const next = d4RegOrder[(d4RegOrder.indexOf(cur) + 1) % d4RegOrder.length];
+        setD4Register(next);
+        nextD4Quote();
+      });
+      document.getElementById("d4-next-quote").addEventListener("click", nextD4Quote);
+
+      d4Stage.addEventListener("pointermove", (e) => {
+        if (reducedMotion.matches) return;
+        const rect = d4Emblem.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 220));
+        const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 220));
+        d4Pupil.setAttribute("transform", `translate(${(dx * 8).toFixed(1)} ${(dy * 6).toFixed(1)})`);
+      }, { passive: true });
+      d4Stage.addEventListener("pointerleave", () => {
+        d4Pupil.setAttribute("transform", "translate(0 0)");
+      });
+
+      const drawer = document.getElementById("dossier-drawer");
+      const openDrawerBtn = document.getElementById("open-dossier-btn");
+      const closeDrawerBtn = document.getElementById("close-dossier-btn");
+
+      function openDrawer() {
+        drawer.classList.add("is-open");
+        closeDrawerBtn.focus();
+      }
+      function closeDrawer() {
+        drawer.classList.remove("is-open");
+        openDrawerBtn.focus();
+      }
+      openDrawerBtn.addEventListener("click", openDrawer);
+      closeDrawerBtn.addEventListener("click", closeDrawer);
+      drawer.addEventListener("click", (e) => { if (e.target === drawer) closeDrawer(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && drawer.classList.contains("is-open")) closeDrawer();
+      });
+
+      const llmsPreview = document.getElementById("llms-preview-code");
+      const dualGrid = document.getElementById("d5-dual-grid");
+      llmsPreview.textContent = LLMS_TXT;
+
+      document.querySelectorAll("#d5-mode-chips .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#d5-mode-chips .chip").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          dualGrid.setAttribute("data-mode", btn.dataset.mode);
+        });
+      });
+
+      function copyPayload(text, btn, doneLabel) {
+        const orig = btn.textContent;
+        const finish = () => {
+          btn.textContent = doneLabel;
+          setTimeout(() => { btn.textContent = orig; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(finish).catch(finish);
+        } else {
+          finish();
+        }
+      }
+
+      document.getElementById("copy-llms-btn").addEventListener("click", function () { copyPayload(LLMS_TXT, this, "Copied /llms.txt"); });
+      document.getElementById("copy-llms-inline").addEventListener("click", function () { copyPayload(LLMS_TXT, this, "Copied"); });
+      document.getElementById("copy-jsonld-btn").addEventListener("click", function () { copyPayload(JSON_LD, this, "Copied JSON-LD"); });
+
+      function renderSim(key) {
+        const s = SIM_QUERIES[key];
+        document.getElementById("sim-prompt-echo").textContent = s.prompt;
+        document.getElementById("sim-before-text").textContent = s.before;
+        document.getElementById("sim-after-text").textContent = s.after;
+        document.getElementById("sim-before-cites").innerHTML = s.beforeCites.map((c) => `<li>${c}</li>`).join("");
+        document.getElementById("sim-after-cites").innerHTML = s.afterCites.map((c) => `<li>${c}</li>`).join("");
+      }
+      renderSim("who");
+
+      document.querySelectorAll("#sim-query-chips .chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#sim-query-chips .chip").forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          renderSim(btn.dataset.q);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
