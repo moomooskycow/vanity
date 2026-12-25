@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /llms.txt
+Allow: /changelog
+
+Host: https://phaedrus.io
+Sitemap: https://phaedrus.io/sitemap.xml

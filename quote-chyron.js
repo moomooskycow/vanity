@@ -256,13 +256,31 @@ function mountOpenEye(root,pool,signal,small=false) {
   const box=root.querySelector('blockquote');
   const text=box.querySelector('span'),author=box.querySelector('cite');
   const face=root.querySelector('.face');
+  const pauseBtn=root.querySelector('.quote-pause');
+  const announceBtn=root.querySelector('.quote-announce');
   const deck=quoteDeck(pool);
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let timer,ink=0,fade,old;
+  let userPaused=null;
+  let paused=Boolean(motion.matches);
+  let announce=box.getAttribute?.('aria-live')!=='off';
+
+  function syncPause(){
+    if(!pauseBtn)return;
+    pauseBtn.textContent=paused?'Resume':'Pause';
+    pauseBtn.setAttribute?.('aria-label',paused?'Resume rotating quotes':'Pause rotating quotes');
+    pauseBtn.dataset&&(pauseBtn.dataset.paused=String(paused));
+  }
+  function syncAnnounce(){
+    box.setAttribute?.('aria-live',announce?'polite':'off');
+    box.setAttribute?.('aria-atomic','true');
+    if(!announceBtn)return;
+    announceBtn.setAttribute?.('aria-pressed',String(announce));
+  }
   function schedule(){
     clearTimeout(timer);
-    if(document.hidden||signal.aborted)return;
-    timer=setTimeout(()=>{if(!document.hidden)advance()},20000);
+    if(paused||document.hidden||signal.aborted)return;
+    timer=setTimeout(()=>{if(!paused&&!document.hidden)advance()},20000);
   }
   function advance(initial=false){
     if(!pool.length)return;
@@ -271,6 +289,8 @@ function mountOpenEye(root,pool,signal,small=false) {
     if(!initial&&!motion.matches&&box.animate){
       const outgoing=box.cloneNode(true);
       outgoing.setAttribute('aria-hidden','true');
+      outgoing.removeAttribute('aria-live');
+      outgoing.removeAttribute('aria-atomic');
       outgoing.style.cssText='position:absolute;left:0;pointer-events:none;width:100%;top:'+box.offsetTop+'px';
       box.after(outgoing);
       old=outgoing;
@@ -289,10 +309,26 @@ function mountOpenEye(root,pool,signal,small=false) {
     }
     schedule();
   }
+  function setPaused(next,explicit=true){
+    if(explicit)userPaused=next;
+    paused=next;
+    syncPause();
+    schedule();
+  }
   function stop(){clearTimeout(timer);fade?.cancel();old?.remove()}
   signal.addEventListener('abort',stop,{once:true});
   document.addEventListener('visibilitychange',schedule,{signal});
-  motion.addEventListener('change',()=>{fade?.cancel();old?.remove()},{signal});
+  motion.addEventListener('change',()=>{
+    fade?.cancel();old?.remove();
+    if(userPaused===null)setPaused(Boolean(motion.matches),false);
+  },{signal});
+  pauseBtn?.addEventListener('click',()=>setPaused(!paused,true),{signal});
+  announceBtn?.addEventListener('click',()=>{
+    announce=!announce;
+    syncAnnounce();
+  },{signal});
+  syncPause();
+  syncAnnounce();
   advance(true);
   if(small)return;
   face.addEventListener('click',()=>{

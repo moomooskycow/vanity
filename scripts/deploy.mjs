@@ -17,8 +17,14 @@ const publicFiles = [
   "index.html",
   "quotes.js",
   "quote-chyron.js",
-  "assets/portrait-dots.svg",
   "assets/og-image.png",
+];
+const optionalPublicFiles = [
+  "assets/portrait-dots.svg",
+  "llms.txt",
+  "sitemap.xml",
+  "robots.txt",
+  "favicon.ico",
 ];
 const root = fileURLToPath(new URL("../", import.meta.url));
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -28,10 +34,34 @@ export function publicArtifact(revision) {
   const artifact = new Map(publicFiles.map((path) => [
     path, execFileSync("git", ["show", `${revision}:${path}`], { cwd: root }),
   ]));
-  if (execFileSync("git", ["ls-tree", "--name-only", revision, "changelog.html"], { cwd: root, encoding: "utf8" }).trim()) {
+  const present = new Set(
+    execFileSync("git", ["ls-tree", "--name-only", revision, ...optionalPublicFiles, "changelog.html"], { cwd: root, encoding: "utf8" })
+      .split("\n").filter(Boolean),
+  );
+  for (const path of optionalPublicFiles) {
+    if (present.has(path)) {
+      artifact.set(path, execFileSync("git", ["show", `${revision}:${path}`], { cwd: root }));
+    }
+  }
+  if (present.has("changelog.html")) {
     artifact.set("changelog.html", changelog(revision));
   }
   return artifact;
+}
+
+// Cloudflare Managed robots.txt prepends a zone-level policy preamble before the
+// origin robots.txt. Accept either exact bytes or the exact origin robots.txt
+// appended cleanly after Cloudflare's managed header; fail closed otherwise.
+export function normalizeDeliveredBytes(path, bytes, expected) {
+  if (path !== "robots.txt" || !expected || bytes.equals(expected)) return bytes;
+  const text = bytes.toString("utf8").trimEnd();
+  const expectedText = expected.toString("utf8").trimEnd();
+  const hasCloudflareHeader = text.includes("END Cloudflare Managed Content") || text.includes("content-signal");
+  if (hasCloudflareHeader && text.endsWith(expectedText)) {
+    const prefix = text.slice(0, text.length - expectedText.length);
+    if (prefix.endsWith("\n")) return expected;
+  }
+  return bytes;
 }
 
 // One native provider invocation: PR adds only --dry-run; production does not.
@@ -75,7 +105,7 @@ async function preflight(revision, directory, args) {
 
 // Only committed, approved public files are materialized or delivered. Neither
 // Daybook nor local drafts, generators, source/config or evidence are uploaded.
-async function readDelivery(revision, targets, deadline, paths, absent = new Set()) {
+async function readDelivery(revision, targets, deadline, paths, absent = new Set(), expectedBytes = null) {
   const results = [];
   for (const domain of targets) {
     for (const path of paths) {
@@ -90,7 +120,9 @@ async function readDelivery(revision, targets, deadline, paths, absent = new Set
       if (!(response.status === 404 && absent.has(`${domain}/${path}`))) {
         assert.equal(response.status, 200, `Smoke HTTP failure: ${domain}/${path}`);
       }
-      results.push({ domain, path, sha256: digest(Buffer.from(await response.arrayBuffer())), httpStatus: response.status, status: response.status === 200 ? "pass" : "prior-absent" });
+      const raw = Buffer.from(await response.arrayBuffer());
+      const normalized = response.status === 200 ? normalizeDeliveredBytes(path, raw, expectedBytes?.get(path)) : raw;
+      results.push({ domain, path, sha256: digest(normalized), httpStatus: response.status, status: response.status === 200 ? "pass" : "prior-absent" });
     }
   }
   return results;
@@ -98,7 +130,7 @@ async function readDelivery(revision, targets, deadline, paths, absent = new Set
 
 export async function smoke(revision, targets = domains) {
   const artifact = publicArtifact(revision);
-  const results = await readDelivery(revision, targets, Infinity, [...artifact.keys()]);
+  const results = await readDelivery(revision, targets, Infinity, [...artifact.keys()], new Set(), artifact);
   for (const result of results) {
     assert.equal(result.sha256, digest(artifact.get(result.path)),
       `Smoke revision mismatch: ${result.domain}/${result.path}`);
@@ -111,12 +143,13 @@ export async function smoke(revision, targets = domains) {
 // (including a genuinely new path's exact prior 404) may coexist with new bytes.
 // The URL, headers, status and exact-byte expectations never change between polls.
 export async function awaitDelivery(revision, previous, targets = domains, timeoutMs = 60_000) {
-  const expected = new Map([...publicArtifact(revision)].map(([path, bytes]) => [path, digest(bytes)]));
+  const artifact = publicArtifact(revision);
+  const expected = new Map([...artifact].map(([path, bytes]) => [path, digest(bytes)]));
   const old = new Map(previous.map((result) => [`${result.domain}/${result.path}`, result]));
   const absent = new Set(previous.filter((result) => result.httpStatus === 404).map((result) => `${result.domain}/${result.path}`));
   const deadline = Date.now() + timeoutMs;
   while (true) {
-    const results = await readDelivery(revision, targets, deadline, [...expected.keys()], absent);
+    const results = await readDelivery(revision, targets, deadline, [...expected.keys()], absent, artifact);
     const pending = [];
     for (const result of results) {
       if (result.httpStatus === 200 && result.sha256 === expected.get(result.path)) continue;

@@ -6,6 +6,10 @@
     <title>Changelog — Phaedrus</title>
     <meta name="description" content="Release notes for phaedrus.io." />
     <link rel="canonical" href="https://phaedrus.io/changelog" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20fill='%232643d0'/%3E%3Ctext%20x='16'%20y='17'%20dominant-baseline='central'%20text-anchor='middle'%20fill='%23fcfcfc'%20style='font:600%2021px%20Arial,sans-serif'%3EP%3C/text%3E%3C/svg%3E"
+    />
     <script>
       try {
         const saved = localStorage.getItem("ae-mode");
@@ -21,7 +25,10 @@
       :root { --ae-font: "Space Grotesk", Arial, sans-serif; font-synthesis: none; }
       body { max-width: 52rem; margin-inline: auto; padding: clamp(24px, 6vw, 72px); overflow-wrap: anywhere; }
       nav { margin-bottom: var(--ae-space-8); }
-      nav a { display: inline-flex; align-items: center; min-height: 44px; }
+      nav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+      main a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; max-width: 100%; vertical-align: middle; }
+      main a code { overflow-wrap: anywhere; word-break: break-all; }
+      .change a { justify-content: center; padding-inline: 4px; }
       h1 { font-size: clamp(36px, 8vw, 64px); letter-spacing: -0.05em; }
       h2 { margin-top: var(--ae-space-10); padding-top: var(--ae-space-6); border-top: 1px solid var(--ae-line); }
       h3 { margin-top: var(--ae-space-6); }
