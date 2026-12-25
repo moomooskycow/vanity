@@ -94,6 +94,16 @@ export default {
         return new Response(null, { status, headers });
       }
 
+      if (request.method === "GET" && url.pathname === "/api/health") {
+        return Response.json({
+          ok: true,
+          service: "vanity",
+          status: "ok",
+          release: env.RELEASE || "dev",
+          version: "1.0.0",
+        }, { headers: { ...SECURITY_HEADERS, "Cache-Control": "no-store" } });
+      }
+
       const assetResponse = await env.ASSETS.fetch(request);
       const headers = new Headers(assetResponse.headers);
       if (assetResponse.status >= 200 && assetResponse.status < 300) {

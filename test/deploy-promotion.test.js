@@ -31,6 +31,9 @@ test("forward promotion through the real deploy command", async (t) => {
   const provider = join(repo, "node_modules/wrangler/bin/wrangler.js"); mkdirSync(join(repo, "node_modules/wrangler/bin"), { recursive: true });
   writeFileSync(provider, `
     const fs = require('node:fs');
+    const assert = require('node:assert/strict');
+    assert.equal(process.argv[process.argv.indexOf('--tag') + 1], process.env.SOURCE_SHA);
+    assert.equal(process.argv[process.argv.indexOf('--var') + 1], 'RELEASE:' + process.env.SOURCE_SHA);
     if (!process.argv.includes('--dry-run')) {
       const s = JSON.parse(fs.readFileSync(process.env.PROVIDER_STATE));
       s.mutations++; s.live = process.env.SOURCE_SHA; s.id = 'published-' + s.live;

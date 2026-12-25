@@ -4,6 +4,27 @@ const path = require("node:path");
 const test = require("node:test");
 
 const root = path.resolve(__dirname, "..");
+const release = "0123456789abcdef0123456789abcdef01234567";
+
+test("GET /api/health returns only public release metadata without caching or asset access", async () => {
+  const { default: worker } = await import("../worker.js");
+  const response = await worker.fetch(new Request("https://phaedrus.io/api/health"), {
+    RELEASE: release,
+    PRIVATE_VALUE: "must stay private",
+  });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /^application\/json\b/);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), {
+    ok: true, service: "vanity", status: "ok", release, version: "1.0.0",
+  });
+});
+
+test("GET /api/health defaults to dev without a release binding", async () => {
+  const { default: worker } = await import("../worker.js");
+  const response = await worker.fetch(new Request("https://phaedrus.io/api/health"), {});
+  assert.equal((await response.json()).release, "dev");
+});
 
 test("worker enforces www -> apex 301 canonical redirect, security headers, and non-zero Cache-Control", async () => {
   const { default: worker } = await import("../worker.js");
@@ -24,8 +45,10 @@ test("worker enforces www -> apex 301 canonical redirect, security headers, and 
   assert.equal(redirect.headers.get("x-content-type-options"), "nosniff");
 
   // Homepage gets strict security headers, strict script-src 'self' CSP, and non-zero caching.
-  const home = await worker.fetch(new Request("https://phaedrus.io/"), { ASSETS: fakeAssets });
+  const env = { ASSETS: fakeAssets, RELEASE: release };
+  const home = await worker.fetch(new Request("https://phaedrus.io/"), env);
   assert.equal(home.status, 200);
+  assert.equal(await home.text(), "ok");
   assert.equal(home.headers.get("content-type"), "text/html; charset=utf-8");
   assert.match(home.headers.get("cache-control"), /max-age=300/);
   assert.doesNotMatch(home.headers.get("cache-control"), /max-age=0/);
@@ -37,8 +60,11 @@ test("worker enforces www -> apex 301 canonical redirect, security headers, and 
   assert.match(home.headers.get("content-security-policy"), /script-src 'self';/);
 
   // Changelog CSP allows its pinned aesthetic CDN and inline theme script.
-  const changelog = await worker.fetch(new Request("https://phaedrus.io/changelog"), { ASSETS: fakeAssets });
+  const changelog = await worker.fetch(new Request("https://phaedrus.io/changelog"), env);
   assert.equal(changelog.status, 200);
+  assert.equal(await changelog.text(), "ok");
+  assert.equal(changelog.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.match(changelog.headers.get("cache-control"), /max-age=300/);
   assert.match(changelog.headers.get("content-security-policy"), /cdn\.jsdelivr\.net/);
   assert.match(changelog.headers.get("content-security-policy"), /fonts\.googleapis\.com/);
 

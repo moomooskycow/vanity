@@ -69,7 +69,7 @@ function deploymentArgs(directory, revision) {
   return [
     join(root, "node_modules/wrangler/bin/wrangler.js"), "deploy",
     "--config", join(root, "wrangler.jsonc"), "--assets", directory,
-    "--tag", revision, "--message", `Git revision ${revision}`,
+    "--tag", revision, "--var", `RELEASE:${revision}`, "--message", `Git revision ${revision}`,
   ];
 }
 
