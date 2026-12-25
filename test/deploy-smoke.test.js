@@ -181,3 +181,17 @@ test("readiness deadline and transport abort reject independently of request tim
     assert.equal(timeout.mock.callCount(), 1);
   });
 });
+
+test("robots.txt readiness accepts Cloudflare Managed preamble wrapping exact origin bytes and rejects tampered content", async () => {
+  const { normalizeDeliveredBytes } = await import("../scripts/deploy.mjs");
+  const expected = Buffer.from("User-agent: *\nAllow: /\nSitemap: https://phaedrus.io/sitemap.xml\n");
+  assert.equal(normalizeDeliveredBytes("robots.txt", expected, expected).equals(expected), true);
+  const managed = Buffer.from("# BEGIN Cloudflare Managed content\nUser-agent: *\nContent-Signal: search=yes\n# END Cloudflare Managed Content\n\n" + expected.toString("utf8"));
+  assert.equal(normalizeDeliveredBytes("robots.txt", managed, expected).equals(expected), true);
+  const priorOnly = Buffer.from("# content-signal: search=yes\n# Managed only\n");
+  assert.equal(normalizeDeliveredBytes("robots.txt", priorOnly, expected).equals(priorOnly), true);
+  const tampered = Buffer.from("# END Cloudflare Managed Content\n\n" + expected.toString("utf8") + "Disallow: /\n");
+  assert.equal(normalizeDeliveredBytes("robots.txt", tampered, expected).equals(tampered), true);
+  const otherPath = Buffer.from("# END Cloudflare Managed Content\n\n" + expected.toString("utf8"));
+  assert.equal(normalizeDeliveredBytes("llms.txt", otherPath, expected).equals(otherPath), true);
+});

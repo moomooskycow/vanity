@@ -27,7 +27,7 @@ whose enabled issue-stream workflows notify only `kaylee-alert-intake`.
 The Actions run retains the Worker deployment/version, prior deployment, and hashes.
 
 Before merge, the credential-free CI gate runs `node scripts/deploy.mjs --preflight`.
-This materializes only the five approved public files and generated changelog from the exact Git revision
+This materializes only the approved public files and generated changelog from the exact Git revision
 into a temporary artifact, invokes the actual pinned `wrangler deploy` command
 with only `--dry-run` added, and runs the production byte-for-byte asset smoke
 against the materialized files over loopback HTTP. Production runs that same
@@ -38,8 +38,8 @@ are never uploaded. Unsupported, stray, combined, or repeated CLI arguments fail
 before provider authentication or mutation. Native dry-run proves compilation
 and packaging, not provider authorization, activation or public delivery.
 
-The artifact smoke covers six public files per domain (twelve production byte
-checks). The retired Canary observer, configuration/health handlers, standalone
+The artifact smoke covers every allowlisted public file per domain (exact production byte
+checks across apex and redirected `www`). The retired Canary observer, configuration/health handlers, standalone
 telemetry service, and their environment consumption have been removed. There
 are no browser config requests or ingest credentials. Historical secret inventory
 and archived Allie evidence are not active configuration and are left untouched.
@@ -73,7 +73,7 @@ expectations. Only the prior HTTP-200 bytes observed immediately before publicat
 may coexist temporarily with exact new bytes. For a genuinely new path absent
 from the exact prior source, only its specifically observed prior 404 bytes may
 also remain pending. All other HTTP errors, timeouts or unknown content fail
-immediately. Prior bytes are never accepted as success: all twelve
+immediately. Prior bytes are never accepted as success: all public asset
 checks must match the new artifact before the job passes. There is no cache purge,
 DNS change, cache-busting-only proof or generic retry.
 

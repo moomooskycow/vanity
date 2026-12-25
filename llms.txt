@@ -1,0 +1,29 @@
+# Phaedrus
+
+> Personal site of Phaedrus — independent software maker and founder of Misty Step. "Making things. Beautiful, useful, or just fun."
+> Canonical: https://phaedrus.io/ · Contact: phaedrus@sent.com
+
+## Pages
+
+- [Home](https://phaedrus.io/) — Personal pointer page (`Open Eye` poster, links, and rotating quotation chyron).
+- [Changelog](https://phaedrus.io/changelog) — Generated release notes and deployed commit identity for `phaedrus.io`.
+
+## Studio & Frontier Work
+
+- [Misty Step](https://mistystep.io/) — Independent software studio run by Phaedrus: client-owned AI systems, focused products, eight live games, empirical AI research, and open craft libraries. Machine index: [mistystep.io/llms.txt](https://mistystep.io/llms.txt).
+- [Misty Step Research](https://research.mistystep.io/) — Public journal of empirical experiments on how AI builds software, including inconclusive and HOLD results. Machine index: [research.mistystep.io/llms.txt](https://research.mistystep.io/llms.txt).
+- [Overmind](https://mistystep.io/systems/overmind) — Private studio control plane coordinating autonomous software work and independent verification across Misty Step (not publicly hosted on GitHub).
+- [Manaburn](https://manaburn.mistystep.io/) — Open-source (MIT) living design system and craft primitives.
+- [Spellbook](https://spellbook.mistystep.io/) — Open-source (MIT) coding-agent skills and workflows.
+
+## Verified Public Profiles
+
+- [GitHub (personal)](https://github.com/moomooskycow)
+- [GitHub (Misty Step)](https://github.com/misty-step)
+- [Email](mailto:phaedrus@sent.com)
+
+## Source & Machine Endpoints
+
+- [Repository](https://github.com/moomooskycow/vanity)
+- [Sitemap](https://phaedrus.io/sitemap.xml)
+- [Robots](https://phaedrus.io/robots.txt)
