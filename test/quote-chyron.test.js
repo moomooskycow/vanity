@@ -132,9 +132,11 @@ test('pause/resume button and polite aria-live announcement toggle stay under us
  f.listeners.announce();
  assert.equal(f.box.getAttribute('aria-live'),'off');
  assert.equal(f.announceBtn.getAttribute('aria-pressed'),'false');
+ assert.equal(f.announceBtn.textContent,'Announce off');
  f.listeners.announce();
  assert.equal(f.box.getAttribute('aria-live'),'polite');
  assert.equal(f.announceBtn.getAttribute('aria-pressed'),'true');
+ assert.equal(f.announceBtn.textContent,'Announce on');
 
  // Dynamic prefers-reduced-motion change pauses when user has not explicitly overridden.
  const f2=makeFixture({reducedMotion:false});

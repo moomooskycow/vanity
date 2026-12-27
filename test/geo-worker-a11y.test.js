@@ -157,7 +157,9 @@ test("GEO files, Person + sameAs JSON-LD, accessible rotator markup, changelog f
   }
   assert.match(html, /<blockquote aria-live="polite" aria-atomic="true">/);
   assert.match(html, /class="quote-pause"/);
-  assert.match(html, /class="quote-announce"/);
+  const announce = html.match(/<button\b[^>]*class="quote-announce"[^>]*>Announce on<\/button>/);
+  assert.ok(announce, "Missing Announce on button");
+  assert.doesNotMatch(announce[0], /aria-label(?:ledby)?=/, "Use the visible toggle text as its accessible name");
   assert.match(html, /href="\/changelog"/);
 
   // changelog.html favicon and mobile tap target styles
