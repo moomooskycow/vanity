@@ -104,6 +104,26 @@ export default {
         }, { headers: { ...SECURITY_HEADERS, "Cache-Control": "no-store" } });
       }
 
+      // Only the two scripts from this exact release have immutable URLs.
+      // A stale HTML document can still load the original, mutable routes.
+      const script = /^\/assets\/([0-9a-f]{40})\/(quotes|quote-chyron)\.js$/.exec(url.pathname);
+      const versioned = script && (request.method === "GET" || request.method === "HEAD");
+      if (versioned) {
+        url.pathname = `/${script[2]}.js`;
+        if (script[1] !== env.RELEASE) {
+          const stalePage = request.headers.get("Sec-Fetch-Dest") === "script";
+          return new Response(null, {
+            status: stalePage ? 302 : 404,
+            headers: {
+              ...SECURITY_HEADERS,
+              "Cache-Control": "no-store",
+              ...(stalePage && { Location: url.toString() }),
+            },
+          });
+        }
+        request = new Request(url, request);
+      }
+
       const assetResponse = await env.ASSETS.fetch(request);
       const headers = new Headers(assetResponse.headers);
       if (assetResponse.status >= 200 && assetResponse.status < 300) {
@@ -111,6 +131,9 @@ export default {
         if (contentType) headers.set("Content-Type", contentType);
       }
       applySecurityHeaders(headers, url.pathname, assetResponse.status);
+      if (versioned && (assetResponse.ok || assetResponse.status === 304)) {
+        headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      }
 
       return new Response(assetResponse.body, {
         status: assetResponse.status,

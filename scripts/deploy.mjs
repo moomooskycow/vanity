@@ -34,6 +34,13 @@ export function publicArtifact(revision) {
   const artifact = new Map(publicFiles.map((path) => [
     path, execFileSync("git", ["show", `${revision}:${path}`], { cwd: root }),
   ]));
+  // Source previews use relative paths. Only the deferred tags opt into
+  // Worker aliases, so smoke can still reconstruct pre-alias releases.
+  const home = artifact.get("index.html").toString();
+  artifact.set("index.html", Buffer.from(home.replace(
+    /<script defer src="(quotes|quote-chyron)\.js">/g,
+    `<script defer src="/assets/${revision}/$1.js">`,
+  )));
   const present = new Set(
     execFileSync("git", ["ls-tree", "--name-only", revision, ...optionalPublicFiles, "changelog.html"], { cwd: root, encoding: "utf8" })
       .split("\n").filter(Boolean),

@@ -275,6 +275,7 @@ function mountOpenEye(root,pool,signal,small=false) {
     box.setAttribute?.('aria-live',announce?'polite':'off');
     box.setAttribute?.('aria-atomic','true');
     if(!announceBtn)return;
+    announceBtn.textContent=announce?'Announce on':'Announce off';
     announceBtn.setAttribute?.('aria-pressed',String(announce));
   }
   function schedule(){
