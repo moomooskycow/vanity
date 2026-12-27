@@ -34,6 +34,11 @@ test("forward promotion through the real deploy command", async (t) => {
     const assert = require('node:assert/strict');
     assert.equal(process.argv[process.argv.indexOf('--tag') + 1], process.env.SOURCE_SHA);
     assert.equal(process.argv[process.argv.indexOf('--var') + 1], 'RELEASE:' + process.env.SOURCE_SHA);
+    const bundle = require('node:path').dirname(process.argv[process.argv.indexOf('--config') + 1]);
+    for (const path of ['worker.js', 'wrangler.jsonc', 'package.json']) {
+      const checked = require('node:child_process').execFileSync('git', ['show', process.env.SOURCE_SHA + ':' + path]);
+      assert.deepEqual(fs.readFileSync(require('node:path').join(bundle, path)), checked);
+    }
     if (!process.argv.includes('--dry-run')) {
       const s = JSON.parse(fs.readFileSync(process.env.PROVIDER_STATE));
       s.mutations++; s.live = process.env.SOURCE_SHA; s.id = 'published-' + s.live;
@@ -104,6 +109,7 @@ test("forward promotion through the real deploy command", async (t) => {
       execFileSync("git", ["--git-dir", remote, "update-ref", "refs/heads/master", mode.startsWith("merged-pr") || mode === "incomparable-pr-tested" ? M : C]);
       const candidate = mode === "foreign" ? D : B;
       git("checkout", "--quiet", "--detach", mode === "wrong-checkout" ? C : candidate);
+      if (mode === "forward") writeFileSync(join(repo, "worker.js"), "// uncommitted draft");
       const output = join(temp, "verified-source"); rmSync(output, { force: true });
       const live = mode === "live-newer" ? C : mode === "equal" ? B : mode === "divergent-live" ? D : A;
       writeFileSync(statePath, JSON.stringify({ live, id: "prior-" + live, mutations: 0, reads: 0 }));
@@ -115,12 +121,14 @@ test("forward promotion through the real deploy command", async (t) => {
       }, stdio: ["ignore", "pipe", "pipe"] });
       let stdout = "", stderr = ""; child.stdout.on("data", d => stdout += d); child.stderr.on("data", d => stderr += d);
       const [status] = await once(child, "close");
+      if (mode === "forward") git("restore", "worker.js");
       const actual = JSON.parse(readFileSync(statePath));
       const verified = existsSync(output) ? readFileSync(output, "utf8") : "";
       assert.equal(verified, ["forward", "newer-untested", "merged-pr-untested", "equal"].includes(mode) ? `verified_sha=${B}\n` : "", stderr);
       if (["forward", "newer-untested", "merged-pr-untested"].includes(mode)) {
         assert.equal(status, 0, stderr); assert.equal(actual.mutations, 1); assert.equal(actual.live, B);
         assert.match(stdout, new RegExp(`"revision":"${B}"`));
+        assert.ok(stdout.includes(`"previousVersion":"${live}"`));
       } else if (["live-newer", "equal", "concurrent", "newer-tested", "paginated-newer-tested", "merged-pr-tested", "incomparable-pr-tested"].includes(mode)) {
         assert.equal(status, 0, stderr); assert.equal(actual.mutations, 0); assert.match(stdout, /"promotion":"skipped"/);
         assert.equal(actual.live, mode === "concurrent" ? C : live);

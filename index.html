@@ -29,7 +29,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Phaedrus. Making things. Beautiful, useful, or just fun."
+      content="Phaedrus in white above a dotted profile with a yellow eye on a blue background."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Phaedrus" />
@@ -43,7 +43,7 @@
     />
     <meta
       name="twitter:image:alt"
-      content="Phaedrus. Making things. Beautiful, useful, or just fun."
+      content="Phaedrus in white above a dotted profile with a yellow eye on a blue background."
     />
     <meta name="theme-color" content="#1d39db" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Context" />
@@ -229,7 +229,10 @@ svg{display:block}
  .iris .blueText .introline{margin-top:3cqh}
  .iris .blueText nav{margin-top:2cqh}
 }
-@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){
+ *,*::after,*::before{transition:none!important;animation:none!important}
+ .scene button:active,.scene nav a:hover .ico{transform:none}
+}
 /* Reserve the longest verse plus a fixed control row, even during the reveal. */
 .iris .sticker{display:grid;grid-template-rows:1fr auto;align-items:end;min-height:calc(clamp(198px,17.4cqw,355px) + 50px)}
 .frame{height:100dvh}
@@ -248,9 +251,16 @@ svg{display:block}
  .iris .sticker{align-items:center;min-height:calc(clamp(182px,46cqw,254px) + 48px);margin-block:2cqh}
  .iris .face{margin:0 -10cqw 0 auto;width:min(89cqw,49cqh);min-height:min(55cqw,30cqh);flex:1 0 0;display:flex;align-items:start}
  .iris .face svg{width:100%;flex:none}
- .iris .blueText h1{font-size:min(26cqw,15cqh)}
+ .iris .blueText h1{font-size:min(26cqw,max(72px,15cqh))}
 }
-@container (max-height:510px) and (min-aspect-ratio:1.1){
+@container (max-width:479px) and (max-height:450px){
+ .iris .blueText .introline{font-size:18px}
+}
+/* Allow for wrapped controls and extra lines of verse below 320px. */
+@container (max-width:319px){
+ .iris .sticker{grid-template-rows:minmax(260px,1fr) auto}
+}
+@container (min-width:480px) and (max-height:510px) and (min-aspect-ratio:1.1){
  .iris{padding:4cqh 4cqw;gap:2cqh;justify-content:space-between}
  .iris .blueText{width:60cqw}
  .iris .blueText h1{font-size:17cqh}
@@ -260,7 +270,7 @@ svg{display:block}
  .iris .sticker{width:57cqw;min-height:238px;margin:0}
  .iris .sticker blockquote,.iris .sticker blockquote.long{font-size:15px}
 }
-@container (max-height:510px) and (min-aspect-ratio:1.1) and (max-width:600px){
+@container (min-width:480px) and (max-height:510px) and (min-aspect-ratio:1.1) and (max-width:600px){
  .iris .sticker{min-height:256px}
 }
 .iris .quote-controls{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.25em;margin-top:.25em;font:400 clamp(12px,1.02cqw,15px) Mono;letter-spacing:-.01em}
@@ -270,7 +280,7 @@ svg{display:block}
 .iris .quote-controls .quote-announce{min-width:14ch}
 .iris .quote-announce::before{content:"";width:.48em;height:.48em;border-radius:50%;border:1.5px solid currentColor;flex:none}
 .iris .quote-announce[aria-pressed="true"]::before{background:currentColor}
-@container (max-height:510px) and (min-aspect-ratio:1.1){
+@container (min-width:480px) and (max-height:510px) and (min-aspect-ratio:1.1){
  .iris .quote-controls{font-size:12px;gap:0 1em;margin-top:0}
 }
 </style></head>
