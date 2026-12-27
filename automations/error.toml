@@ -1,0 +1,5 @@
+id = "error"
+trigger = "error"
+action = "Correlate the Vanity delivery alert with the tested revision, Worker release and both public hosts. Separate gate, activation and smoke failures. Reproduce in an isolated checkout and join the existing repair by cause."
+fence = "Use redacted delivery evidence only. Keep the agent-only alert route. No live drills, rollback, redeployment, browser reporting or private Daybook access."
+proof = "Record the affected release, failed stage, a repeatable check and recovery evidence. Report unknown live identity explicitly to Kaylee."

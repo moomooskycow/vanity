@@ -1,0 +1,5 @@
+id = "promise"
+trigger = "promise"
+action = "Compare both revisions of the changed Vanity intent on master. Trace each affected ID to its visitor, page, Worker or publisher. Reconcile only the demonstrated gaps, then run ./scripts/check.sh and the relevant walks."
+fence = "Keep intent under Phaedrus's control. Join existing repairs. Preserve every route, deck control, public-data boundary and test. No new personal copy, browser telemetry, private sources or publishing."
+proof = "Link the ID, revisions and independent replay. For an already satisfied promise, show the evidence and leave the tree untouched."

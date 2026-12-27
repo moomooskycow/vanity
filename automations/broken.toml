@@ -1,0 +1,5 @@
+id = "broken"
+trigger = "broken"
+action = "Reproduce the failed Vanity promise on its reported device and revision. Isolate poster, deck, generated artifact or Worker behavior, repair the cause and replay the same walk."
+fence = "Reuse the open repair. Keep the promise, tests and public allowlist intact. Use public or synthetic fixtures only. Do not send mail or publish."
+proof = "Show the first failure and passing retry for the ID, including viewport and motion preference for interaction failures, plus the full test result."

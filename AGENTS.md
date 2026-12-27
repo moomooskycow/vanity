@@ -2,7 +2,7 @@
 
 `phaedrus.io` is a personal pointer page: a portrait poster, one short line,
 three links, and a quote chyron. Project and studio material belongs on Misty
-Step. Read `VISION.md` when changing page scope or promoting content.
+Step. Read `intent/pointer.md` and `intent/design/contract.md` before changing scope or promoting content.
 
 - Do not add a bio, project grid, or additional pages without an explicit
   operator request. The operator authors personal copy; do not invent claims
