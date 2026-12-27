@@ -1,3 +1,5 @@
+import manifest from "./package.json" with { type: "json" };
+
 const CANONICAL_HOST = "phaedrus.io";
 const REDIRECT_HOSTS = new Set(["www.phaedrus.io"]);
 
@@ -83,6 +85,7 @@ export default {
       if (REDIRECT_HOSTS.has(url.hostname.toLowerCase())) {
         url.protocol = "https:";
         url.hostname = CANONICAL_HOST;
+        url.port = "";
         const status = request.method === "GET" || request.method === "HEAD" ? 301 : 308;
         const headers = new Headers({
           Location: url.toString(),
@@ -100,7 +103,7 @@ export default {
           service: "vanity",
           status: "ok",
           release: env.RELEASE || "dev",
-          version: "1.0.0",
+          version: manifest.version,
         }, { headers: { ...SECURITY_HEADERS, "Cache-Control": "no-store" } });
       }
 
@@ -122,6 +125,12 @@ export default {
           });
         }
         request = new Request(url, request);
+      } else if ((request.method === "GET" || request.method === "HEAD") &&
+                 (request.headers.has("If-None-Match") || request.headers.has("If-Modified-Since"))) {
+        // Assets also recognizes validators from older, unversioned responses.
+        request = new Request(request);
+        request.headers.delete("If-None-Match");
+        request.headers.delete("If-Modified-Since");
       }
 
       const assetResponse = await env.ASSETS.fetch(request);
@@ -133,6 +142,9 @@ export default {
       applySecurityHeaders(headers, url.pathname, assetResponse.status);
       if (versioned && (assetResponse.ok || assetResponse.status === 304)) {
         headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      } else {
+        headers.delete("ETag");
+        headers.delete("Last-Modified");
       }
 
       return new Response(assetResponse.body, {

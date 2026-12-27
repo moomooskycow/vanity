@@ -16,7 +16,7 @@ test("GET /api/health returns only public release metadata without caching or as
   assert.match(response.headers.get("content-type"), /^application\/json\b/);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), {
-    ok: true, service: "vanity", status: "ok", release, version: "1.0.0",
+    ok: true, service: "vanity", status: "ok", release, version: require("../package.json").version,
   });
 });
 
@@ -24,6 +24,17 @@ test("GET /api/health defaults to dev without a release binding", async () => {
   const { default: worker } = await import("../worker.js");
   const response = await worker.fetch(new Request("https://phaedrus.io/api/health"), {});
   assert.equal((await response.json()).release, "dev");
+});
+
+test("www always redirects to HTTPS apex with method-appropriate status and unchanged query", async () => {
+  const { default: worker } = await import("../worker.js");
+  const path = "/changelog.html?x=one%20two&x=%2F";
+  for (const method of ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"]) {
+    const request = new Request("http://www.phaedrus.io:8080" + path, { method });
+    const response = await worker.fetch(request, {});
+    assert.equal(response.status, ["GET", "HEAD"].includes(method) ? 301 : 308);
+    assert.equal(response.headers.get("location"), "https://phaedrus.io" + path);
+  }
 });
 
 test("worker enforces www -> apex 301 canonical redirect, security headers, and non-zero Cache-Control", async () => {

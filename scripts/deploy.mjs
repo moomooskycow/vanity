@@ -72,10 +72,15 @@ export function normalizeDeliveredBytes(path, bytes, expected) {
 }
 
 // One native provider invocation: PR adds only --dry-run; production does not.
-function deploymentArgs(directory, revision) {
+function deploymentArgs(temporary, revision) {
+  // Keep the Worker and its build inputs outside the public asset directory.
+  // Never bundle working-tree edits with an otherwise exact release.
+  for (const path of ["worker.js", "wrangler.jsonc", "package.json"]) {
+    writeFileSync(join(temporary, path), execFileSync("git", ["show", `${revision}:${path}`], { cwd: root }));
+  }
   return [
     join(root, "node_modules/wrangler/bin/wrangler.js"), "deploy",
-    "--config", join(root, "wrangler.jsonc"), "--assets", directory,
+    "--config", join(temporary, "wrangler.jsonc"), "--assets", join(temporary, "public"),
     "--tag", revision, "--var", `RELEASE:${revision}`, "--message", `Git revision ${revision}`,
   ];
 }
@@ -234,6 +239,8 @@ async function deploy(revision, args) {
     console.log(JSON.stringify({ revision, promotion: "skipped", reason: "live-deployment-changed", deployment: before[0].id, version: beforeId }));
     return;
   }
+  // Leave a recovery identity even if upload or delivery verification fails.
+  console.log(JSON.stringify({ revision, previous: previous[0].id, previousVersion: priorId, previousRevision: priorRevision }));
   execFileSync(process.execPath, args, { cwd: root, stdio: "inherit", timeout: 120_000 });
   const { deployments } = await api("/deployments");
   const active = deployments[0];
@@ -251,7 +258,7 @@ async function deploy(revision, args) {
   verifiedSource(revision);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-      `## Vanity production\n\nRevision: \`${revision}\`\n\n[Worker deployment ${active.id}](${deploymentUrl})\n\nActive version: \`${versionId}\` at 100%. Prior deployment retained: \`${previous[0]?.id}\`.\n\nPost-deploy smoke passed: ${results.length} exact public asset checks across both domains.\n`);
+      `## Vanity production\n\nRevision: \`${revision}\`\n\n[Worker deployment ${active.id}](${deploymentUrl})\n\nActive version: \`${versionId}\` at 100%. Prior deployment retained: \`${previous[0].id}\` (Worker version \`${priorId}\`).\n\nPost-deploy smoke passed: ${results.length} exact public asset checks across both domains.\n`);
   }
 }
 
@@ -272,7 +279,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, bytes);
       }
-      const invocation = deploymentArgs(directory, revision);
+      const invocation = deploymentArgs(temporary, revision);
       await preflight(revision, directory, invocation);
       if (args[0] !== "--preflight") await deploy(revision, invocation);
     } finally {

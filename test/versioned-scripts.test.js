@@ -71,3 +71,31 @@ test("missing and unrelated assets never inherit immutable caching from a releas
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
 });
+
+test("mutable URLs return fresh bytes even with a validator from Assets", async () => {
+  const { default: worker } = await import("../worker.js");
+  const env = {
+    RELEASE: revision,
+    ASSETS: {
+      fetch(request) {
+        const headers = { ETag: '"old"', "Last-Modified": "Fri, 25 Dec 2026 12:00:00 GMT" };
+        if (request.headers.has("If-None-Match") || request.headers.has("If-Modified-Since")) {
+          return new Response(null, { status: 304, headers });
+        }
+        return new Response(request.method === "HEAD" ? null : "fresh", { headers });
+      },
+    },
+  };
+  for (const path of ["/", "/changelog", "/llms.txt", "/sitemap.xml", "/robots.txt", "/quotes.js", "/quote-chyron.js", "/assets/og-image.png", "/favicon.ico"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await worker.fetch(new Request(origin + path, {
+        method, headers: { "If-None-Match": '"old"', "If-Modified-Since": "Sat, 26 Dec 2026 12:00:00 GMT" },
+      }), env);
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get("etag"), null);
+      assert.equal(response.headers.get("last-modified"), null);
+      assert.doesNotMatch(response.headers.get("cache-control"), /immutable/);
+      assert.equal(await response.text(), method === "HEAD" ? "" : "fresh");
+    }
+  }
+});

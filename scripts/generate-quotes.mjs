@@ -28,23 +28,38 @@ const outPath = join(
   "quotes.js",
 );
 
-function parseQuoteFile(text) {
-  const m = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!m) return null;
-  const authorLine = m[1].match(/^author:\s*(.*)$/m);
-  if (!authorLine) return null;
-  let author = authorLine[1].trim();
-  if (author.startsWith("'") && author.endsWith("'")) {
-    author = author.slice(1, -1).replace(/''/g, "'");
-  } else if (author.startsWith('"') && author.endsWith('"')) {
-    author = author.slice(1, -1).replace(/\\"/g, '"');
+// Only a single-line credit is public. Never consume a neighbouring field
+// when author is empty, or include a YAML comment in the attribution.
+function credit(raw) {
+  const value = raw.trim();
+  if (/^['"]/.test(value)) {
+    const quoted = value.match(/^('(?:[^']|'')*'|"(?:[^"\\]|\\.)*")(?:[ \t]+#.*)?$/);
+    if (!quoted) return "";
+    if (value.startsWith("'")) return quoted[1].slice(1, -1).replace(/''/g, "'").trim();
+    try {
+      return JSON.parse(quoted[1]).trim();
+    } catch {
+      return "";
+    }
   }
+  const plain = value.replace(/(?:^|[ \t])#.*$/, "").trim();
+  return /^(?:null$|~$|[|>!&*[{])/i.test(plain) ? "" : plain;
+}
+
+function parseQuoteFile(text) {
+  const m = text.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  if (!m) return null;
+  const fields = m[1].split("\n").filter(line => line.startsWith("author:"));
+  if (fields.length !== 1) return null;
+  const author = credit(fields[0].slice("author:".length));
   const body = m[2].replace(/\*\[\[[^\]]*\]\]\*/g, "").trim();
   if (!body || !author) return null;
   return [body, author];
 }
 
-const files = readdirSync(dir)
+const files = readdirSync(dir, { withFileTypes: true })
+  .filter(entry => entry.isFile())
+  .map(entry => entry.name)
   .filter((f) => /^\d+\.md$/.test(f))
   .sort();
 const seen = new Map();
