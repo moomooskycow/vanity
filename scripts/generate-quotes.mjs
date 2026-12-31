@@ -52,8 +52,12 @@ function parseQuoteFile(text) {
   const fields = m[1].split("\n").filter(line => line.startsWith("author:"));
   if (fields.length !== 1) return null;
   const author = credit(fields[0].slice("author:".length));
-  const body = m[2].replace(/\*\[\[[^\]]*\]\]\*/g, "").trim();
-  if (!body || !author) return null;
+  const body = m[2]
+    .replace(/\*\[\[[^\]]*\]\]\*/g, "")
+    .replace(/^Source:[ \t]*\[\[[^\]]*\]\][ \t]*$/gim, "")
+    .trim();
+  // Any other note link is private, so the quote waits until it is cleaned up.
+  if (!body || !author || /\[\[/.test(body + author)) return null;
   return [body, author];
 }
 
