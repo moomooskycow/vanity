@@ -52,7 +52,10 @@ function parseQuoteFile(text) {
   const fields = m[1].split("\n").filter(line => line.startsWith("author:"));
   if (fields.length !== 1) return null;
   const author = credit(fields[0].slice("author:".length));
-  const body = m[2].replace(/\*\[\[[^\]]*\]\]\*/g, "").trim();
+  const body = m[2]
+    .replace(/\*\[\[[^\]]*\]\]\*/g, "")
+    .replace(/^Source:[ \t]*\[\[[^\]]*\]\][ \t]*$/gim, "")
+    .trim();
   if (!body || !author) return null;
   return [body, author];
 }
@@ -68,6 +71,11 @@ for (const f of files) {
   const parsed = parseQuoteFile(readFileSync(join(dir, f), "utf8"));
   if (!parsed) {
     console.warn(`skipping ${f}: no parseable author/body`);
+    continue;
+  }
+  // Any other note link is private, so the quote waits until it is cleaned up.
+  if (/\[\[/.test(parsed.join("\n"))) {
+    console.warn(`skipping ${f}: still holds a private note link`);
     continue;
   }
   if (parsed[0].length > MAX_LEN) {

@@ -25,6 +25,8 @@ test("only numbered regular files with a single credited quote feed the deck", (
   put("0009.md", "author: Someone\nauthor: Other", "Ambiguous credit");
   put("0010.md", "author: Plain # private", "Plain line");
   put("0011.md", "notes: private", "Unattributed");
+  put("0013.md", "author: C. Reader", "Kept line.\n\nSource: [[private/path]]");
+  put("0014.md", "author: D. Reader", "A line with a [[private/path]] inside");
   put("clipping.md", "author: Uncurated", "Raw clipping");
   symlinkSync("clipping.md", join(dir, "0012.md"));
   execFileSync(process.execPath, [script, dir], { stdio: "pipe" });
@@ -33,6 +35,13 @@ test("only numbered regular files with a single credited quote feed the deck", (
   assert.deepEqual(pairs, [
     ["First\nSecond", "A. O'Neil, #2"],
     ["One line.", "B. Writer"],
+    ["Kept line.", "C. Reader"],
     ["Plain line", "Plain"],
   ]);
+});
+
+test("no published quote carries a link into private notes", () => {
+  const pairs = JSON.parse(readFileSync(require.resolve("../quotes.js"), "utf8").split("window.QUOTES = ")[1].trim().slice(0, -1));
+  assert.ok(pairs.length > 400);
+  assert.deepEqual(pairs.filter((pair) => /\[\[|\]\]/.test(pair.join("\n"))), []);
 });
