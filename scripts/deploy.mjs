@@ -26,14 +26,29 @@ const optionalPublicFiles = [
   "robots.txt",
   "favicon.ico",
 ];
+// The pages and editor of /writing and /write. A release has all of these or,
+// before there was any writing, none. A new file in ink/ must be added here.
+const inkFiles = [
+  "ink.css", "cover.css", "write.css",
+  "markdown.js", "ink.js", "media.js", "bare.js", "reader.js", "editor.js", "prosemirror.js",
+  "cover.js", "look.js", "grain.js", "face.js", "sync.js", "write.js", "read.js",
+  "fonts/tall.woff2", "fonts/geist.woff2", "fonts/mono.woff2", "fonts/literata.woff2", "fonts/literata-italic.woff2",
+  "fonts/OFL-Tall.txt", "fonts/OFL-Geist.txt", "fonts/OFL-Literata.txt",
+].map((name) => `ink/${name}`);
+// What worker.js imports. Bundled into the Worker; writing/ is never public.
+export const workerModules = [
+  ...["server", "auth", "store", "media", "render", "title", "pages", "write-page"].map((name) => `writing/${name}.js`),
+  ...["markdown", "cover", "ink", "face", "look", "grain"].map((name) => `ink/${name}.js`),
+];
 const root = fileURLToPath(new URL("../", import.meta.url));
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
+const committed = (revision, path) => execFileSync("git", ["show", `${revision}:${path}`], { cwd: root });
+const hasWriting = (revision) => execFileSync("git", ["ls-tree", "--name-only", revision, "writing", "ink"], { cwd: root, encoding: "utf8" }).trim() !== "";
+
 export function publicArtifact(revision) {
   assert.match(revision, /^[a-f0-9]{40}$/, "A full Git revision is required");
-  const artifact = new Map(publicFiles.map((path) => [
-    path, execFileSync("git", ["show", `${revision}:${path}`], { cwd: root }),
-  ]));
+  const artifact = new Map([...publicFiles, ...(hasWriting(revision) ? inkFiles : [])].map((path) => [path, committed(revision, path)]));
   // Source previews use relative paths. Only the deferred tags opt into
   // Worker aliases, so smoke can still reconstruct pre-alias releases.
   const home = artifact.get("index.html").toString();
@@ -47,7 +62,7 @@ export function publicArtifact(revision) {
   );
   for (const path of optionalPublicFiles) {
     if (present.has(path)) {
-      artifact.set(path, execFileSync("git", ["show", `${revision}:${path}`], { cwd: root }));
+      artifact.set(path, committed(revision, path));
     }
   }
   if (present.has("changelog.html")) {
@@ -59,7 +74,11 @@ export function publicArtifact(revision) {
 // Cloudflare Managed robots.txt prepends a zone-level policy preamble before the
 // origin robots.txt. Accept either exact bytes or the exact origin robots.txt
 // appended cleanly after Cloudflare's managed header; fail closed otherwise.
+// The homepage and the changelog may also arrive with their link to the writing showing.
 export function normalizeDeliveredBytes(path, bytes, expected) {
+  if (expected && (path === "index.html" || path === "changelog.html")) {
+    return bytes.toString("utf8").replaceAll("<a data-writing href", "<a data-writing hidden href") === expected.toString("utf8") ? expected : bytes;
+  }
   if (path !== "robots.txt" || !expected || bytes.equals(expected)) return bytes;
   const text = bytes.toString("utf8").trimEnd();
   const expectedText = expected.toString("utf8").trimEnd();
@@ -71,12 +90,17 @@ export function normalizeDeliveredBytes(path, bytes, expected) {
   return bytes;
 }
 
+function write(file, bytes) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, bytes);
+}
+
 // One native provider invocation: PR adds only --dry-run; production does not.
 function deploymentArgs(temporary, revision) {
   // Keep the Worker and its build inputs outside the public asset directory.
   // Never bundle working-tree edits with an otherwise exact release.
-  for (const path of ["worker.js", "wrangler.jsonc", "package.json"]) {
-    writeFileSync(join(temporary, path), execFileSync("git", ["show", `${revision}:${path}`], { cwd: root }));
+  for (const path of ["worker.js", "wrangler.jsonc", "package.json", ...(hasWriting(revision) ? workerModules : [])]) {
+    write(join(temporary, path), committed(revision, path));
   }
   return [
     join(root, "node_modules/wrangler/bin/wrangler.js"), "deploy",
@@ -275,9 +299,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const directory = join(temporary, "public");
       mkdirSync(directory);
       for (const [path, bytes] of publicArtifact(revision)) {
-        const file = join(directory, path);
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, bytes);
+        write(join(directory, path), bytes);
       }
       const invocation = deploymentArgs(temporary, revision);
       await preflight(revision, directory, invocation);

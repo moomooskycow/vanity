@@ -17,5 +17,16 @@
     "binding": "ASSETS",
     "not_found_handling": "none",
     "run_worker_first": true
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "WORDS",
+      "database_name": "vanity-words",
+      "database_id": "5e5e1d66-d08e-44f0-a1ff-f1a098fc989e",
+      "migrations_dir": "writing/migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "vanity-media" }
+  ]
 }

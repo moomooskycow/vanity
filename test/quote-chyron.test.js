@@ -10,7 +10,7 @@ require('../quotes.js');
 
 function makeFixture({reducedMotion=false}={}) {
  let timer=null, visibility=null, motionChange=null;
- const attrs = new Map([['aria-live','polite'],['aria-atomic','true']]);
+ const attrs = new Map([['aria-live','off'],['aria-atomic','true']]);
  const text={}, author={};
  const box={
   querySelector:s=>s==='span'?text:author,
@@ -18,21 +18,9 @@ function makeFixture({reducedMotion=false}={}) {
   getAttribute:k=>attrs.get(k)??null,
   setAttribute:(k,v)=>attrs.set(k,String(v)),
  };
- const listeners = { pause:null, announce:null, face:null };
- const pauseAttrs = new Map();
- const pauseBtn = {
-  textContent:'Pause',
-  dataset:{},
-  setAttribute:(k,v)=>pauseAttrs.set(k,String(v)),
-  getAttribute:k=>pauseAttrs.get(k)??null,
-  addEventListener:(ev,cb)=>{if(ev==='click')listeners.pause=cb},
- };
- const announceAttrs = new Map([['aria-pressed','true']]);
- const announceBtn = {
-  setAttribute:(k,v)=>announceAttrs.set(k,String(v)),
-  getAttribute:k=>announceAttrs.get(k)??null,
-  addEventListener:(ev,cb)=>{if(ev==='click')listeners.announce=cb},
- };
+ const listeners = { pause:null, face:null }, shelf = {};
+ box.parentElement={addEventListener:(ev,cb)=>{shelf[ev]=cb}};
+ const pauseBtn = { textContent:'', addEventListener:(ev,cb)=>{if(ev==='click')listeners.pause=cb} };
  const face = {
   addEventListener:(ev,cb)=>{if(ev==='click')listeners.face=cb},
  };
@@ -49,13 +37,12 @@ function makeFixture({reducedMotion=false}={}) {
   querySelector:s=>{
    if(s==='blockquote')return box;
    if(s==='.quote-pause')return pauseBtn;
-   if(s==='.quote-announce')return announceBtn;
    if(s==='.face')return face;
    return null;
   },
  };
  return {
-  root, box, text, author, attrs, pauseBtn, pauseAttrs, announceBtn, announceAttrs,
+  root, box, text, author, attrs, pauseBtn, shelf,
   doc, media, listeners,
   get timer(){return timer},
   fireVisibility(){visibility()},
@@ -93,59 +80,35 @@ test('visibility restarts the full interval and cleanup cancels it',()=>{
  ctrl.abort();assert.equal(f.timer,null);
 });
 
-test('prefers-reduced-motion pauses automatic rotation by default until user resumes',()=>{
- const f=makeFixture({reducedMotion:true});
- const ctrl=new AbortController();
+test('reduced motion holds the quotation until the keyboard button resumes it',()=>{
+ const f=makeFixture({reducedMotion:true}),ctrl=new AbortController();
  context.mountOpenEye(f.root,window.QUOTES,ctrl.signal,true);
- assert.equal(f.timer,null);
- assert.equal(f.pauseBtn.textContent,'Resume');
- assert.equal(f.pauseBtn.getAttribute('aria-label'),'Resume rotating quotes');
- assert.equal(f.pauseBtn.dataset.paused,'true');
- // Returning to a visible tab while paused must stay paused.
- f.doc.hidden=false;f.fireVisibility();assert.equal(f.timer,null);
- // Explicit resume opts back into the 20s timer.
- f.listeners.pause();
- assert.ok(f.timer);
- assert.equal(f.pauseBtn.textContent,'Pause');
- assert.equal(f.pauseBtn.getAttribute('aria-label'),'Pause rotating quotes');
+ assert.equal(f.timer,null);assert.equal(f.pauseBtn.textContent,'Resume quotations');
+ f.fireVisibility();assert.equal(f.timer,null);
+ f.listeners.pause();assert.ok(f.timer);assert.equal(f.pauseBtn.textContent,'Pause quotations');
+ f.listeners.pause();assert.equal(f.timer,null);
+ f.doc.hidden=true;f.fireVisibility();f.doc.hidden=false;f.fireVisibility();assert.equal(f.timer,null);
+ ctrl.abort();
+ const g=makeFixture(),other=new AbortController();
+ context.mountOpenEye(g.root,window.QUOTES,other.signal,true);assert.ok(g.timer);
+ g.fireMotionChange(true);assert.equal(g.timer,null);other.abort();
+});
+
+test('pointing at the quotation or reaching it with the keyboard holds it',()=>{
+ const f=makeFixture(),ctrl=new AbortController();
+ context.mountOpenEye(f.root,window.QUOTES,ctrl.signal,true);
+ for(const [hold,go] of [['pointerenter','pointerleave'],['focusin','focusout']]){
+  const line=f.text.textContent;assert.ok(f.timer);
+  f.shelf[hold]();assert.equal(f.timer,null);assert.equal(f.text.textContent,line);
+  f.shelf[go]();assert.ok(f.timer);assert.equal(f.text.textContent,line);
+ }
  ctrl.abort();
 });
 
-test('pause/resume button and polite aria-live announcement toggle stay under user control',()=>{
- const f=makeFixture({reducedMotion:false});
- const ctrl=new AbortController();
+test('a quotation that turns by itself is not read out',()=>{
+ const f=makeFixture(),ctrl=new AbortController();
  context.mountOpenEye(f.root,window.QUOTES,ctrl.signal,true);
- assert.ok(f.timer);
- assert.equal(f.box.getAttribute('aria-live'),'polite');
- assert.equal(f.box.getAttribute('aria-atomic'),'true');
- assert.equal(f.announceBtn.getAttribute('aria-pressed'),'true');
-
- // Pause stops rotation and stays paused across visibility changes.
- f.listeners.pause();
- assert.equal(f.timer,null);
- assert.equal(f.pauseBtn.textContent,'Resume');
- f.doc.hidden=true;f.fireVisibility();
- f.doc.hidden=false;f.fireVisibility();
- assert.equal(f.timer,null);
-
- // Toggling announce switches aria-live between off and polite.
- f.listeners.announce();
- assert.equal(f.box.getAttribute('aria-live'),'off');
- assert.equal(f.announceBtn.getAttribute('aria-pressed'),'false');
- assert.equal(f.announceBtn.textContent,'Announce off');
- f.listeners.announce();
- assert.equal(f.box.getAttribute('aria-live'),'polite');
- assert.equal(f.announceBtn.getAttribute('aria-pressed'),'true');
- assert.equal(f.announceBtn.textContent,'Announce on');
-
- // Dynamic prefers-reduced-motion change pauses when user has not explicitly overridden.
- const f2=makeFixture({reducedMotion:false});
- const ctrl2=new AbortController();
- context.mountOpenEye(f2.root,window.QUOTES,ctrl2.signal,true);
- assert.ok(f2.timer);
- f2.fireMotionChange(true);
- assert.equal(f2.timer,null);
- assert.equal(f2.pauseBtn.textContent,'Resume');
+ f.timer();assert.equal(f.box.getAttribute('aria-live'),'off');
  ctrl.abort();
- ctrl2.abort();
 });
+

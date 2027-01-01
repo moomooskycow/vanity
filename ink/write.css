@@ -1,0 +1,44 @@
+/* What only the private editor needs. Load after cover.css. */
+#app:not(:has(>.page)){min-height:100svh;background:var(--cover);color:var(--on);font:500 16px/1.4 Geist,system-ui,sans-serif}
+#app noscript p{margin:0;padding:calc(var(--strip)/3) var(--pad)}
+.publish{position:relative;isolation:isolate;padding:0 18px!important;margin-left:8px;color:var(--acc);font-weight:600}
+.publish::before{content:"";position:absolute;z-index:-1;inset:3px 0;border-radius:19px;background:#fff;transition:transform .16s var(--ease)}
+.publish:active::before{transform:scale(.96)}
+.publish[aria-disabled=true]{cursor:default}.publish[aria-disabled=true]::before{background:#ffffffd9;transform:none}
+.hush .bar:not(:focus-within){opacity:0;pointer-events:none}
+.host.write{padding-bottom:56svh;min-height:calc(var(--H) - var(--strip) + 100svh)}
+
+/* The cover itself, where the portrait is: press it to change it, drop a picture on it, or drag the one that is there. */
+.turn{position:absolute;z-index:3;right:0;top:var(--strip);width:44vw;height:calc(var(--H) - var(--strip) - var(--sag));cursor:pointer}
+.turn:is(:focus-visible,.drop){outline:2px dashed var(--on);outline-offset:-12px}
+.turn.held{cursor:grab}.turn.held:active{cursor:grabbing}.turn.held.open{touch-action:none}
+.dress{position:absolute;z-index:4;right:max(12px,calc(var(--pad) - 20px));top:calc(var(--H) - var(--sag) - 62px);display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:3px;border-radius:23px;background:#fff;color:var(--ink);box-shadow:0 10px 30px -8px #14151b66;font:500 15px/1 Geist,system-ui,sans-serif;letter-spacing:-.01em}
+.dress[hidden]{display:none}
+.dress button{min-height:40px;padding:0 13px;border-radius:19px;white-space:nowrap}
+.dress button[aria-pressed=true]{background:var(--acc);color:#fff}
+.dress i{width:1px;margin:9px 4px;background:#14151b33}
+.dress :focus-visible{outline:2px solid var(--acc);outline-offset:-3px}.dress [aria-pressed=true]:focus-visible{outline-color:#fff}
+:is(.dress,.ink-tools) [aria-busy=true]{opacity:.55}
+@media(hover:hover){.dress button:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--acc) 12%,#fff)}}
+@media(pointer:coarse){.dress button{min-height:44px}}
+@media(max-width:700px){.dress{right:12px;left:12px;width:max-content;margin-inline:auto;top:calc(var(--H) - 46px);font-size:14px}.dress button{padding:0 10px}.dress i{flex-basis:100%;width:0;height:0;margin:0}.turn{width:100vw;top:calc(var(--H) - var(--face) + 16px);height:calc(var(--face) - 16px - var(--sag))}}
+
+/* the caret, on machines with a mouse: lime in the title, where the eye is lime too, and blue in the text */
+.nib{position:absolute;z-index:2;left:0;top:0;width:3px;background:var(--acc);pointer-events:none;visibility:hidden}
+.nibbed .nib{visibility:visible;animation:nib 1.1s steps(1) .5s infinite}
+.nib.big{background:var(--spot)}
+.nibbed .ink,.page.nibbed .ink>h1,.nibbed .ink figcaption{caret-color:transparent}
+@keyframes nib{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+
+/* under the three dots */
+.more{position:fixed;z-index:10;left:var(--pad);top:calc(var(--strip) + 4px);width:min(300px,calc(100vw - 40px));background:#fff;color:var(--ink);border-radius:16px;padding:8px;box-shadow:0 18px 50px -10px #14151b80;font:500 16px/1.3 Geist,system-ui,sans-serif;letter-spacing:-.012em;transform-origin:0 0}
+.more[hidden],.more [hidden]{display:none!important}
+.more :is(a,button){display:flex;align-items:center;width:100%;text-align:left;text-decoration:none;min-height:44px;padding:0 12px;border-radius:10px}
+@media(hover:hover){.more :is(a,button):hover{background:var(--acc);color:#fff}}
+.more dl{margin:8px 12px 10px;display:grid;grid-template-columns:1fr auto;gap:7px 16px;font-size:14px;font-weight:400;color:var(--soft)}
+.more dd{margin:0;color:var(--ink)}
+
+@media(max-width:700px){.publish{padding:0 15px!important;margin-left:4px}}
+@media(max-width:700px){.write .home{display:none}}      /* the eye needs the room */
+@media(max-width:350px){.publish{padding:0 12px!important}}
+@media(pointer:coarse){.more dl{display:none}}

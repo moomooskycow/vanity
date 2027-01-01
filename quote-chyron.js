@@ -257,34 +257,26 @@ function mountOpenEye(root,pool,signal,small=false) {
   const text=box.querySelector('span'),author=box.querySelector('cite');
   const face=root.querySelector('.face');
   const pauseBtn=root.querySelector('.quote-pause');
-  const announceBtn=root.querySelector('.quote-announce');
   const deck=quoteDeck(pool);
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let timer,ink=0,fade,old;
   let userPaused=null;
   let paused=Boolean(motion.matches);
-  let announce=box.getAttribute?.('aria-live')!=='off';
+  let held=false;
 
+  // There is nothing to see: pointing at the quotation holds it, and the button shows only when the keyboard reaches it.
   function syncPause(){
-    if(!pauseBtn)return;
-    pauseBtn.textContent=paused?'Resume':'Pause';
-    pauseBtn.setAttribute?.('aria-label',paused?'Resume rotating quotes':'Pause rotating quotes');
-    pauseBtn.dataset&&(pauseBtn.dataset.paused=String(paused));
-  }
-  function syncAnnounce(){
-    box.setAttribute?.('aria-live',announce?'polite':'off');
-    box.setAttribute?.('aria-atomic','true');
-    if(!announceBtn)return;
-    announceBtn.textContent=announce?'Announce on':'Announce off';
-    announceBtn.setAttribute?.('aria-pressed',String(announce));
+    if(pauseBtn)pauseBtn.textContent=paused?'Resume quotations':'Pause quotations';
   }
   function schedule(){
     clearTimeout(timer);
-    if(paused||document.hidden||signal.aborted)return;
+    if(paused||held||document.hidden||signal.aborted)return;
     timer=setTimeout(()=>{if(!paused&&!document.hidden)advance()},20000);
   }
-  function advance(initial=false){
+  function advance(initial=false,asked=false){
     if(!pool.length)return;
+    // Read out only what somebody asked for.
+    box.setAttribute?.('aria-live',asked?'polite':'off');
     if(fade)fade.cancel();
     old?.remove();
     if(!initial&&!motion.matches&&box.animate){
@@ -324,17 +316,14 @@ function mountOpenEye(root,pool,signal,small=false) {
     if(userPaused===null)setPaused(Boolean(motion.matches),false);
   },{signal});
   pauseBtn?.addEventListener('click',()=>setPaused(!paused,true),{signal});
-  announceBtn?.addEventListener('click',()=>{
-    announce=!announce;
-    syncAnnounce();
-  },{signal});
+  const hold=on=>{held=on;schedule()},shelf=box.parentElement;
+  for(const [name,on] of [['pointerenter',true],['pointerleave',false],['focusin',true],['focusout',false]])shelf?.addEventListener(name,()=>hold(on),{signal});
   syncPause();
-  syncAnnounce();
   advance(true);
   if(small)return;
   face.addEventListener('click',()=>{
     ink=(ink+1)%3;root.dataset.ink=ink;
-    advance();
+    advance(false,true);
   },{signal});
   mountEyes(face.querySelector('svg'),signal);
   mountDither(root,signal);
