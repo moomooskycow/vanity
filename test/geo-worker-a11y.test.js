@@ -70,14 +70,13 @@ test("worker enforces www -> apex 301 canonical redirect, security headers, and 
   assert.match(home.headers.get("strict-transport-security"), /includeSubDomains/);
   assert.match(home.headers.get("content-security-policy"), /script-src 'self';/);
 
-  // Changelog CSP allows its pinned aesthetic CDN and inline theme script.
+  // The changelog loads nothing from anywhere else.
   const changelog = await worker.fetch(new Request("https://phaedrus.io/changelog"), env);
   assert.equal(changelog.status, 200);
   assert.equal(await changelog.text(), "ok");
   assert.equal(changelog.headers.get("content-type"), "text/html; charset=utf-8");
   assert.match(changelog.headers.get("cache-control"), /max-age=300/);
-  assert.match(changelog.headers.get("content-security-policy"), /cdn\.jsdelivr\.net/);
-  assert.match(changelog.headers.get("content-security-policy"), /fonts\.googleapis\.com/);
+  assert.equal(changelog.headers.get("content-security-policy"), home.headers.get("content-security-policy"));
 
   // Discovery endpoints get proper content types and 1h caching.
   for (const [pathname, expectedType] of [
@@ -166,15 +165,38 @@ test("GEO files, Person + sameAs JSON-LD, accessible rotator markup, changelog f
   ]) {
     assert.ok(person.sameAs.includes(link), `Person.sameAs missing ${link}`);
   }
-  assert.match(html, /<blockquote aria-live="polite" aria-atomic="true">/);
-  assert.match(html, /class="quote-pause"/);
-  const announce = html.match(/<button\b[^>]*class="quote-announce"[^>]*>Announce on<\/button>/);
-  assert.ok(announce, "Missing Announce on button");
-  assert.doesNotMatch(announce[0], /aria-label(?:ledby)?=/, "Use the visible toggle text as its accessible name");
-  assert.match(html, /href="\/changelog"/);
+  assert.match(html, /<blockquote aria-live="off" aria-atomic="true">/);
+  assert.match(html, /<button type="button" class="quote-pause">Pause quotations<\/button>/);
+  assert.match(html, /\.quote-pause\{[^}]*opacity:0/, "Only the keyboard finds it");
+  assert.doesNotMatch(html, /quote-announce|href="\/changelog"/, "No controls or changelog on the poster");
+  assert.match(html, /<a data-writing hidden href="\/writing">Writing<\/a>/);
 
   // changelog.html favicon and mobile tap target styles
   const changelog = readFileSync(path.join(root, "changelog.html"), "utf8");
   assert.match(changelog, /rel="icon"/);
-  assert.match(changelog, /main a \{[^}]*min-height: 44px/);
+  assert.match(changelog, /<a href="\/">Home<\/a><a data-writing hidden href="\/writing">Writing<\/a>/);
+  assert.doesNotMatch(changelog, /https:\/\/(cdn|fonts)|←/);
+});
+
+test("the homepage and changelog mention the writing only once something is published", async () => {
+  const { default: worker } = await import("../worker.js");
+  const page = '<nav><a data-writing hidden href="/writing">Writing</a></nav>', shown = page.replace(" hidden", "");
+  const ASSETS = { fetch: async () => new Response(page) }, db = first => ({ prepare: () => ({ first }) });
+  const get = async (path, WORDS) => (await worker.fetch(new Request(`https://phaedrus.io${path}`), { ASSETS, WORDS })).text();
+  for (const path of ["/", "/changelog"]) {
+    assert.equal(await get(path, db(async () => ({ yes: 1 }))), shown);
+    assert.equal(await get(path, db(async () => null)), page);
+    assert.equal(await get(path, db(async () => { throw new Error("down") })), page, "The page does not need the database");
+    assert.equal(await get(path, undefined), page);
+  }
+  assert.equal(await get("/llms.txt", db(async () => ({ yes: 1 }))), page);
+  const { normalizeDeliveredBytes } = await import("../scripts/deploy.mjs"), sent = Buffer.from(page);
+  assert.equal(normalizeDeliveredBytes("index.html", Buffer.from(shown), sent), sent);
+  assert.notEqual(normalizeDeliveredBytes("index.html", Buffer.from(shown + " "), sent), sent);
+  assert.notEqual(normalizeDeliveredBytes("quotes.js", Buffer.from(shown), sent), sent);
+});
+
+test("changelog.html is the frame that writing/pages.js draws", async () => {
+  const { changelog } = await import("../writing/pages.js");
+  assert.equal(readFileSync(path.join(root, "changelog.html"), "utf8"), changelog({ assets: "/ink", origin: "https://phaedrus.io" }), "Run: node scripts/changelog.mjs");
 });

@@ -1,4 +1,6 @@
 import manifest from "./package.json" with { type: "json" };
+import { writing } from "./writing/server.js";
+import { anyLive } from "./writing/store.js";
 
 const CANONICAL_HOST = "phaedrus.io";
 const REDIRECT_HOSTS = new Set(["www.phaedrus.io"]);
@@ -16,18 +18,7 @@ const HOME_CSP = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-const CHANGELOG_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
-  "img-src 'self' data:",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
+const LINKS_TO_WRITING = new Set(["/", "/index.html", "/changelog", "/changelog.html"]);
 
 const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
@@ -40,11 +31,13 @@ const SECURITY_HEADERS = {
 function cacheControlFor(pathname, status) {
   if (status >= 400) return "no-store";
   if (pathname === "/" || pathname === "/index.html" || pathname === "/changelog" || pathname === "/changelog.html") {
-    return "public, max-age=300, stale-while-revalidate=86400";
+    return "public, max-age=300";      // no longer: a first or last piece changes their links
   }
   if (pathname === "/llms.txt" || pathname === "/sitemap.xml" || pathname === "/robots.txt") {
     return "public, max-age=3600, stale-while-revalidate=86400";
   }
+  // Only an old page lands here, sent by a release that is gone. Its modules must match.
+  if (pathname.startsWith("/ink/")) return "public, max-age=0, must-revalidate";
   return "public, max-age=86400, stale-while-revalidate=604800";
 }
 
@@ -72,8 +65,7 @@ function applySecurityHeaders(headers, pathname, status) {
     headers.set(key, value);
   }
   if (status < 400) {
-    const isChangelog = pathname === "/changelog" || pathname === "/changelog.html";
-    headers.set("Content-Security-Policy", isChangelog ? CHANGELOG_CSP : HOME_CSP);
+    headers.set("Content-Security-Policy", HOME_CSP);
   }
   headers.set("Cache-Control", cacheControlFor(pathname, status));
 }
@@ -107,14 +99,23 @@ export default {
         }, { headers: { ...SECURITY_HEADERS, "Cache-Control": "no-store" } });
       }
 
-      // Only the two scripts from this exact release have immutable URLs.
+      const words = await writing(request, env, url);
+      if (words) {
+        for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+          words.headers.set(key, value);
+        }
+        return words;
+      }
+
+      // Only the two scripts and /ink from this exact release have immutable URLs.
       // A stale HTML document can still load the original, mutable routes.
-      const script = /^\/assets\/([0-9a-f]{40})\/(quotes|quote-chyron)\.js$/.exec(url.pathname);
-      const versioned = script && (request.method === "GET" || request.method === "HEAD");
+      // Modules and styles in /ink name each other relatively, so they stay in one release.
+      const alias = /^\/assets\/([0-9a-f]{40})\/((?:quotes|quote-chyron)\.js|ink\/[\w./-]+)$/.exec(url.pathname);
+      const versioned = alias && (request.method === "GET" || request.method === "HEAD");
       if (versioned) {
-        url.pathname = `/${script[2]}.js`;
-        if (script[1] !== env.RELEASE) {
-          const stalePage = request.headers.get("Sec-Fetch-Dest") === "script";
+        url.pathname = `/${alias[2]}`;
+        if (alias[1] !== env.RELEASE) {
+          const stalePage = ["script", "style", "font"].includes(request.headers.get("Sec-Fetch-Dest"));
           return new Response(null, {
             status: stalePage ? 302 : 404,
             headers: {
@@ -147,7 +148,15 @@ export default {
         headers.delete("Last-Modified");
       }
 
-      return new Response(assetResponse.body, {
+      // These two pages carry a hidden link to the writing. It shows once something is published.
+      let body = assetResponse.body;
+      if (request.method === "GET" && assetResponse.status === 200 && LINKS_TO_WRITING.has(url.pathname) &&
+          env.WORDS && await anyLive(env).catch(() => false)) {
+        body = (await assetResponse.text()).replaceAll("<a data-writing hidden ", "<a data-writing ");
+        headers.delete("Content-Length");
+      }
+
+      return new Response(body, {
         status: assetResponse.status,
         statusText: assetResponse.statusText,
         headers,

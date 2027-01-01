@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Allow: /llms.txt
 Allow: /changelog
+Allow: /writing
 
 Host: https://phaedrus.io
 Sitemap: https://phaedrus.io/sitemap.xml
+Sitemap: https://phaedrus.io/writing/sitemap.xml

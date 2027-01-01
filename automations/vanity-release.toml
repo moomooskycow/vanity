@@ -4,7 +4,7 @@ action = '''
 Match the public /api/health release and /changelog source to the tested
 revision before running SOURCE_SHA=<that SHA> node scripts/deploy.mjs --smoke-only
 on both hosts. Reuse foundations live-feel evidence for .face at that revision.
-Also check .quote-pause and .quote-announce, the mobile quote reserve and
+Also check .quote-pause, the mobile quote reserve and
 conditional script requests on the deployed HTTPS page.
 '''
 fence = "Read only. No publication, purges, alert probes or projection regeneration. A local preview or another revision leaves the release unverified."

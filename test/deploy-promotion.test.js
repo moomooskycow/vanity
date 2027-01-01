@@ -35,7 +35,11 @@ test("forward promotion through the real deploy command", async (t) => {
     assert.equal(process.argv[process.argv.indexOf('--tag') + 1], process.env.SOURCE_SHA);
     assert.equal(process.argv[process.argv.indexOf('--var') + 1], 'RELEASE:' + process.env.SOURCE_SHA);
     const bundle = require('node:path').dirname(process.argv[process.argv.indexOf('--config') + 1]);
-    for (const path of ['worker.js', 'wrangler.jsonc', 'package.json']) {
+    const bundled = fs.readdirSync(bundle, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => require('node:path').relative(bundle, require('node:path').join(f.parentPath, f.name)));
+    const inputs = bundled.filter(path => !path.startsWith('public/'));
+    for (const path of ['worker.js', 'wrangler.jsonc', 'package.json', 'writing/server.js', 'ink/markdown.js']) assert.ok(inputs.includes(path), path);
+    assert.ok(!bundled.some(path => /migrations|test\\/|public\\/(writing|worker|wrangler|package)/.test(path)), bundled.join());
+    for (const path of inputs) {
       const checked = require('node:child_process').execFileSync('git', ['show', process.env.SOURCE_SHA + ':' + path]);
       assert.deepEqual(fs.readFileSync(require('node:path').join(bundle, path)), checked);
     }

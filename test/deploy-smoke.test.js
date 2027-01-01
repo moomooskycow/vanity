@@ -16,7 +16,9 @@ test("production smoke rejects stale assets and error responses even with matchi
     const pathname = new URL(request.url, "http://localhost").pathname;
     const file = pathname === "/" ? "index.html" : pathname === "/changelog" ? "changelog.html" : pathname.slice(1);
     const bytes = artifact.get(file);
-    if (mode === "stale" && file === "quotes.js") {
+    if (mode === "stale ink" && file === "ink/write.js") {
+      response.end(`${bytes} `);
+    } else if (mode === "stale" && file === "quotes.js") {
       response.end('window.QUOTES = [["Old", "release"]];\n');
     } else {
       response.statusCode = mode === "error" ? 404 : 200;
@@ -31,8 +33,22 @@ test("production smoke rejects stale assets and error responses even with matchi
   await smoke(revision, [target]);
   mode = "stale";
   await assert.rejects(smoke(revision, [target]), /Smoke revision mismatch.*quotes\.js/);
+  mode = "stale ink";
+  await assert.rejects(smoke(revision, [target]), /Smoke revision mismatch.*ink\/write\.js/);
   mode = "error";
   await assert.rejects(smoke(revision, [target]), /Smoke HTTP failure/);
+});
+
+test("the Worker bundle carries every module worker.js reaches, and the public files none of writing/", async () => {
+  const { publicArtifact, workerModules } = await import("../scripts/deploy.mjs");
+  const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  const read = (file) => execFileSync("git", ["show", `${revision}:${file}`], { cwd: root, encoding: "utf8" });
+  const reached = new Set(["worker.js"]);
+  for (const file of reached) {
+    for (const [, to] of read(file).matchAll(/^import [^"']*["'](\.[^"']+\.js)["']/gm)) reached.add(path.posix.join(path.posix.dirname(file), to));
+  }
+  assert.deepEqual([...workerModules, "worker.js"].toSorted(), [...reached].toSorted());
+  assert.deepEqual([...publicArtifact(revision).keys()].filter((file) => /writing|worker|\.sql|\.jsonc|test/.test(file)), []);
 });
 
 test("malformed deployment invocations fail before revision, authentication, or mutation", () => {

@@ -6,6 +6,7 @@
 ## Pages
 
 - [Home](https://phaedrus.io/) — Personal pointer page (`Open Eye` poster, links, and rotating quotation chyron).
+- [Writing](https://phaedrus.io/writing) — Pieces by Phaedrus, newest first, as plain HTML that needs no JavaScript.
 - [Changelog](https://phaedrus.io/changelog) — Generated release notes and deployed commit identity for `phaedrus.io`.
 
 ## Studio & Frontier Work
@@ -26,4 +27,5 @@
 
 - [Repository](https://github.com/moomooskycow/vanity)
 - [Sitemap](https://phaedrus.io/sitemap.xml)
+- [Writing sitemap](https://phaedrus.io/writing/sitemap.xml)
 - [Robots](https://phaedrus.io/robots.txt)

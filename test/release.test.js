@@ -67,7 +67,9 @@ test("generated notes render safely without raw HTML, executable URLs or extra p
   assert.match(notes, /&lt;script&gt;/);
   const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   const artifact = publicArtifact(sha);
-  assert.deepEqual([...artifact.keys()], ["index.html", "quotes.js", "quote-chyron.js", "assets/og-image.png", "llms.txt", "sitemap.xml", "robots.txt", "favicon.ico", "changelog.html"]);
+  const ink = [...artifact.keys()].filter(path => path.startsWith("ink/"));
+  assert.deepEqual(ink.toSorted(), execFileSync("git", ["ls-tree", "-r", "--name-only", sha, "ink"], { cwd: root, encoding: "utf8" }).trim().split("\n").toSorted(), "ink/ and its list in scripts/deploy.mjs differ");
+  assert.deepEqual([...artifact.keys()], ["index.html", "quotes.js", "quote-chyron.js", "assets/og-image.png", ...ink, "llms.txt", "sitemap.xml", "robots.txt", "favicon.ico", "changelog.html"]);
   assert.equal(artifact.get("changelog.html").toString(), changelog(sha).toString());
   assert.match(changelog(sha).toString(), new RegExp(sha));
   assert.doesNotMatch(changelog(sha).toString(), /<!-- release -->|<!-- notes -->/);
