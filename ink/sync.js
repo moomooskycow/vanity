@@ -179,7 +179,7 @@ function leaving() {
   for (const id of unsent()) { const d = load(id), m = mark(d), all = m + '/' + d.look + '/' + d.art; if (!d.rev && blank(d) || refused.get(id) === m || left.get(id) === all) continue; left.set(id, all); note(id, d, m); saving(id, d).catch(() => {}) }
 }
 /* Would closing the page now lose something, or leave a file half sent? */
-export const atRisk = () => [...open.keys()].some(id => load(id)?.dirty && !records.safe(KEY + id)) || going.size > 0 && !fails;
+export const atRisk = () => unsent().some(id => !records.safe(KEY + id) && (load(id).rev || !blank(load(id)))) || going.size > 0 && !fails;
 
 /* ---------- the author's acts. Each throws a Trouble that says why not. ---------- */
 const tried = f => async (...a) => { try { const r = await f(...a); fine(); return r } catch (e) { if (e.kind === 'away' || e.kind === 'out') { told = e.kind; trouble(e) } throw e } };

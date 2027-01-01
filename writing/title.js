@@ -22,9 +22,10 @@ const width = word => {
 };
 
 const MOST = 5, NARROWEST = 7;                                                 // fitTitle's lines, and the least room it can have, in type sizes
-/* sizes: for each number of lines, the type sizes of width it takes to hold the title in them. */
+/* No window holds more than the first 2000 letters, and measuring a book would take the page down.
+   sizes: for each number of lines, the type sizes of width it takes to hold the title in them. */
 export function measures(title) {
-  const words = (title.trim() || "Untitled").split(/\s+/).map(width), gap = each[" "], long = Math.max(...words);
+  const words = (title.trim().slice(0, 2000) || "Untitled").split(/\s+/).map(width), gap = each[" "], long = Math.max(...words);
   const lines = room => {
     let n = 1, x = 0;
     for (const w of words) {

@@ -35,3 +35,18 @@ test("a film keeps its place in the file, and loses its places on the map", asyn
   const el = (id, d) => b(Buffer.from(id, "hex"), 0x80 | d.length, d), web = b(el("1a45dfa3", "webm"), Buffer.from("18538067", "hex"), 0x01, Buffer.alloc(7, 255), el("1549a966", "info"), el("1254c367", b("tag", SECRET)), Buffer.from("1f43b675", "hex"), 255, el("e7", "t"), el("a3", "block"), el("1941a469", SECRET));
   const w = await clean(web, "video/webm"); none(w); assert.equal(w.length, web.length); assert.equal(w.indexOf("block"), web.indexOf("block")); assert.equal(await clean(b("not a film"), "video/webm"), null);
 });
+
+test("pictures placed in an SVG are cleaned too, redrawn if they can't be, or the SVG is refused", async () => {
+  const { bareSvg } = await import("../ink/bare.js"), uri = (type, bytes) => `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+  const node = (localName, attributes, textContent = "") => ({ localName, namespaceURI: "http://www.w3.org/2000/svg", attributes: Object.entries(attributes).map(([k, value]) => ({ localName: k, namespaceURI: null, value })), textContent });
+  const run = async (n, redraw) => { await bareSvg({ createTreeWalker: () => ({ nextNode: () => false }), getElementsByTagName: () => [n] }, redraw); return n };
+  const gif = b("GIF89a", be(0x01000100), 0, 0, 0, 0x21, 0xfe, SECRET.length, SECRET, 0, 0x2c, Buffer.alloc(9), 2, 1, 0, 0, 0x3b), seen = [];
+  const redraw = async was => { seen.push(was.type); return new Blob(["new"], { type: "image/png" }) }, never = async () => { throw new Error("not needed") };
+  const held = n => Buffer.from(/base64,([^)"]*)/.exec(n.attributes[0]?.value || n.textContent)[1], "base64");
+  none(held(await run(node("image", { href: uri("image/gif", gif) }), never)));
+  for (const type of ["image/png", "image/bmp", "image/svg+xml"]) assert.equal(held(await run(node("image", { href: uri(type, `broken ${SECRET}`) }), redraw)).toString(), "new");
+  assert.equal(held(await run(node("style", {}, `a{fill:url("${uri("image/tiff", SECRET)}")}`), redraw)).toString(), "new");
+  assert.deepEqual(seen, ["image/png", "image/bmp", "image/svg+xml", "image/tiff"]);
+  await assert.rejects(run(node("image", { href: uri("image/png", SECRET) }), async () => { throw new Error("can't") }));
+  await assert.rejects(run(node("image", { href: `data:image/svg+xml,%3Csvg%3E${SECRET}` }), redraw));
+});

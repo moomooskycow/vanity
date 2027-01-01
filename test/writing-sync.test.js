@@ -177,6 +177,7 @@ test("the list has this browser's newer words on top of the site's", async () =>
 test("with no room in the browser the words still reach the site, and the page knows closing would lose them until then", async () => {
   const p = Sync.piece(Sync.newId()); const set = localStorage.setItem; globalThis.localStorage = new Proxy(localStorage, { get: (t, k) => k === "setItem" ? () => { throw new DOMException("full", "QuotaExceededError") } : t[k] });
   p.set({ title: "T", body: "x" }); assert.equal(Sync.atRisk(), true); await Sync.round(); assert.equal((await stored(p.id)).body, "x"); assert.equal(Sync.atRisk(), false); void set;
+  const q = Sync.piece(Sync.newId()); answer = () => new TypeError("offline"); q.set({ title: "Q", body: "offline" }); await Sync.round().catch(() => {}); q.close(); assert.equal(Sync.atRisk(), true, "a closed piece counts too"); answer = null; await Sync.round(true); assert.equal(Sync.atRisk(), false);
 });
 
 test("a full or blocked browser still opens pieces, and lists them", async () => {

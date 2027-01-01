@@ -157,6 +157,13 @@ test("what cannot be published says why", async () => {
   assert.equal((await send("POST", `${piece(5)}/publish`, { rev: 1 })).status, 404);
 });
 
+test("a title as long as a book takes no page down", async () => {
+  const { send, get } = await site();
+  await send("PUT", piece(1), { title: "a ".repeat(130000), body: "x", base: 0 });
+  const { url } = await said(await send("POST", `${piece(1)}/publish`, { rev: 1 }));
+  for (const path of ["/writing", url]) assert.equal((await get(path)).status, 200, path);
+});
+
 test("take down, delete and restore", async () => {
   const { send, get, live } = await site();
   await live(1, "Here", "text");

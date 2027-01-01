@@ -119,12 +119,25 @@ export async function bare(blob, type) {
     return new Blob(parts, { type });
   } catch { return null }
 }
-/* What drawing programs write into an SVG about their file and its folder, and photos placed in it. */
-export async function bareSvg(doc) {
+/* What drawing programs write into an SVG about their file and its folder, and pictures placed in it.
+   A placed picture that can't be cleaned goes to redraw(blob), which gives back a new one. If that fails too, the SVG is refused. */
+const PLACED = /data:(image\/[\w+.-]+)((?:;[\w-]+=[^;,"')\s]*)*);base64,([\w+/=\s%]*)/gi;
+async function placed(value, redraw) {
+  let out = '', from = 0;
+  for (const m of value.matchAll(PLACED)) {
+    const type = m[1].toLowerCase().replace('image/jpg', 'image/jpeg'), raw = atob(decodeURIComponent(m[3]).replace(/\s/g, '')), was = new Blob([Uint8Array.from(raw, c => c.charCodeAt(0))], { type });
+    const clean = WAYS[type] && await bare(was, type) || await redraw(was), b = await bytesOf(clean); let s = ''; for (let i = 0; i < b.length; i += 8192) s += text(b, i, 8192);
+    out += value.slice(from, m.index) + `data:${clean.type};base64,${btoa(s)}`; from = m.index + m[0].length;
+  }
+  out += value.slice(from); if (/data:image\/(?![\w+.-]+;base64,)/i.test(out)) throw new Error('a picture that can’t be read');
+  return out;
+}
+export async function bareSvg(doc, redraw) {
   const walk = doc.createTreeWalker(doc, 128), notes = []; while (walk.nextNode()) notes.push(walk.currentNode); notes.forEach(n => n.remove());
   const ours = ns => !ns || /^http:\/\/www\.w3\.org\//.test(ns) && !/rdf-syntax/.test(ns);
   for (const n of [...doc.getElementsByTagName('*')]) {
     if (n.localName === 'metadata' || !ours(n.namespaceURI)) { n.remove(); continue } for (const a of [...n.attributes]) if (!ours(a.namespaceURI)) n.removeAttributeNode(a);
-    for (const a of [...n.attributes]) { const m = a.localName === 'href' && /^data:(image\/[\w+.-]+);base64,([^]*)$/i.exec(a.value.trim()); if (!m || !WAYS[m[1]]) continue; let clean = null; try { clean = await bare(new Blob([Uint8Array.from(atob(m[2].replace(/\s/g, '')), c => c.charCodeAt(0))]), m[1]) } catch {} if (!clean) continue; const b = await bytesOf(clean); let s = ''; for (let i = 0; i < b.length; i += 8192) s += text(b, i, 8192); a.value = `data:${m[1]};base64,${btoa(s)}` }
+    for (const a of [...n.attributes]) if (/data:image/i.test(a.value)) a.value = await placed(a.value, redraw);
+    if (n.localName === 'style' && /data:image/i.test(n.textContent)) n.textContent = await placed(n.textContent, redraw);
   }
 }

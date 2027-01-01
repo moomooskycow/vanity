@@ -282,7 +282,7 @@ async function hashOf(file) {
 async function svgFile(file) {
   const doc = new window.DOMParser().parseFromString(await file.text(), 'image/svg+xml'), r = doc.documentElement; if (r.localName !== 'svg' || doc.querySelector('parsererror')) throw new Error('svg');
   const U = { px: 1, '': 1, pt: 4 / 3, pc: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96, em: 16, rem: 16, ex: 8 }, len = v => { const m = /^\s*([\d.]+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(v || ''); return m && U[m[2].toLowerCase()] ? m[1] * U[m[2].toLowerCase()] : 0 };
-  await (await import('./bare.js')).bareSvg(doc); const vb = (r.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number); let w = len(r.getAttribute('width')), h = len(r.getAttribute('height'));
+  await (await import('./bare.js')).bareSvg(doc, async b => { const u = URL.createObjectURL(b); try { const i = await loadImage(u); return await redraw(i, i.naturalWidth || 300, i.naturalHeight || 150, b.type === 'image/jpeg' ? b.type : 'image/png') } finally { URL.revokeObjectURL(u) } }); const vb = (r.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number); let w = len(r.getAttribute('width')), h = len(r.getAttribute('height'));
   if (!(w && h)) { if (vb[2] && vb[3]) { if (w) h = w * vb[3] / vb[2]; else if (h) w = h * vb[2] / vb[3]; else [w, h] = [vb[2], vb[3]] } else { w ||= 300; h ||= 150 } }
   if (!vb[3]) r.setAttribute('viewBox', `0 0 ${w} ${h}`); r.setAttribute('width', w); r.setAttribute('height', h); if (!r.getAttribute('xmlns')) r.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   const out = d => new Blob([new XMLSerializer().serializeToString(d)], { type: 'image/svg+xml' }), all = q => [...doc.getElementsByTagName('*')].filter(n => q.test(n.localName)), blob = out(doc);
