@@ -1,7 +1,7 @@
 # Phaedrus
 
 > Personal site of Phaedrus — independent software maker and founder of Misty Step. "Making things. Beautiful, useful, or just fun."
-> Canonical: https://phaedrus.io/ · Contact: phaedrus@sent.com
+> Canonical: https://phaedrus.io/ · Contact: phraznikov@gmail.com
 
 ## Pages
 
@@ -21,7 +21,7 @@
 
 - [GitHub (personal)](https://github.com/moomooskycow)
 - [GitHub (Misty Step)](https://github.com/misty-step)
-- [Email](mailto:phaedrus@sent.com)
+- [Email](mailto:phraznikov@gmail.com)
 
 ## Source & Machine Endpoints
 
