@@ -44,7 +44,7 @@ const edge = `<svg class="edge" viewBox="0 0 100 100" preserveAspectRatio="none"
 const lid = ({ href, title, line, look, label, art }) => `<a class="lid" href="${href}"${label ? ` aria-label="${label}"` : ''} style="${dye(look)}">${edge}<h2>${title}</h2><p class="by-line">${line}</p>${art ? `<div class="print">${art}</div>` : print(lookOf(look))}</a>`;
 /* The end of every page. data-writing: see worker.js. */
 const foot = (writing = true) => `<footer class="foot" style="${BLACK}">${edge}<div class="end"><p class="sign"><a href="/">Phaedrus</a></p>
-    <nav aria-label="Site"><a ${writing ? '' : 'data-writing hidden '}href="/writing">Writing</a><a href="/changelog">Changelog</a><a href="https://www.mistystep.io/">Misty Step</a><a href="https://github.com/moomooskycow">GitHub</a><a href="mailto:phaedrus@sent.com">Email</a></nav></div><div class="peek" aria-hidden="true"></div></footer>`;
+    <nav aria-label="Site"><a ${writing ? '' : 'data-writing hidden '}href="/writing">Writing</a><a href="/changelog">Changelog</a><a href="https://www.mistystep.io/">Misty Step</a><a href="https://github.com/moomooskycow">GitHub</a><a href="mailto:phraznikov@gmail.com">Email</a></nav></div><div class="peek" aria-hidden="true"></div></footer>`;
 /* Opens a page in app. Without bar and inner it takes the page the server drew there. Call leave() before opening another. */
 function Cover(app, view, bar, inner, after, look) {
   const html = document.documentElement, $ = s => app.querySelector(s); measure(); sayBox();
